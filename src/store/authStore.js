@@ -111,6 +111,13 @@ const useAuthStore = create(
 
           const user = state.user;
 
+          // Assigned admins/HODs (admin & HOD sheet) need the leave/OT pages whatever their login role;
+          // the server re-checks every request/approval against the mapping.
+          const scope = user.approvalScope;
+          if ((path === '/leave-management' || path === '/overtime-management') && (scope?.adminOf > 0 || scope?.hodOf > 0)) {
+            return true;
+          }
+
           // Role-restricted pages (e.g. My Salary = HR only) ignore custom page toggles
           const restrictedTo = ROLE_RESTRICTED_PAGES[path];
           if (restrictedTo) {
