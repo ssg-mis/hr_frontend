@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Camera, CheckCircle, Utensils, RefreshCw, User, AlertTriangle } from 'lucide-react';
+import { Camera, CheckCircle, Utensils, RefreshCw, User, AlertTriangle, LogOut } from 'lucide-react';
+import useAuthStore from '../store/authStore';
 import { Html5Qrcode } from 'html5-qrcode';
 import { api } from '../lib/api';
 import toast from 'react-hot-toast';
@@ -33,6 +34,7 @@ const findNextMeal = (meals, nowMin) => {
 
 const CanteenScanner = () => {
   const navigate = useNavigate();
+  const logout = useAuthStore((state) => state.logout);
   const [meals, setMeals] = useState([]);
   const [nowMin, setNowMin] = useState(istMinutesNow);
   const [loading, setLoading] = useState(true);
@@ -188,6 +190,13 @@ const CanteenScanner = () => {
     setCameraActive(false);
   };
 
+  // Canteen managers usually only have this page (no sidebar), so logout lives in the header
+  const handleLogout = async () => {
+    await stopCamera();
+    logout();
+    navigate("/login", { replace: true });
+  };
+
   // Camera stays on all day; the server decides the meal at scan time
   useEffect(() => {
     startCamera();
@@ -237,6 +246,12 @@ const CanteenScanner = () => {
             className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs font-semibold flex items-center transition-colors"
           >
             Dashboard
+          </button>
+          <button
+            onClick={handleLogout}
+            className="px-3 py-1.5 bg-red-600/90 hover:bg-red-600 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
+          >
+            <LogOut size={14} /> Logout
           </button>
         </div>
       </header>

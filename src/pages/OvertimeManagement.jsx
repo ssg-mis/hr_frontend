@@ -217,6 +217,7 @@ const OvertimeManagement = () => {
           id: e.id,
           candidateName: e.name,
           biometricEmployeeCode: e.employeeCode,
+          employeeCode: e.employeeCode,
           departmentId: e.departmentId,
           departmentName: e.department,
           hodName: e.hodName,

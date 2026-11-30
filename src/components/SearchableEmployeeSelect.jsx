@@ -3,7 +3,7 @@ import { Search, ChevronDown, X, Check, User } from 'lucide-react';
 
 export const getEmpId = (emp) => (emp?.employee_id ?? emp?.id ?? emp?.employeeId ?? '').toString();
 export const getEmpName = (emp) => emp?.name_as_per_aadhar || emp?.candidateName || emp?.name || emp?.employeeName || '';
-export const getEmpCode = (emp) => (emp?.employee_code || emp?.biometric_employee_code || emp?.employeeCode || emp?.biotime_emp_code || '').toString();
+export const getEmpCode = (emp) => (emp?.employee_code || emp?.biometric_employee_code || emp?.employeeCode || emp?.biometricEmployeeCode || emp?.biotime_emp_code || '').toString();
 export const getEmpDesg = (emp) => emp?.designation_name || emp?.designation || '';
 export const getEmpDept = (emp) => emp?.department?.department_name || emp?.departmentName || (typeof emp?.department === 'string' ? emp.department : '') || '';
 

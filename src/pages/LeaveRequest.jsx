@@ -4,6 +4,7 @@ import useAuthStore from '../store/authStore';
 import HodInfo, { HodLabel } from '../components/HodInfo';
 import useDataStore from '../store/dataStore';
 import toast from 'react-hot-toast';
+import NormalLeaveBalance from '../components/NormalLeaveBalance';
 import { api } from '../lib/api';
 import SearchableEmployeeSelect from '../components/SearchableEmployeeSelect';
 
@@ -111,7 +112,8 @@ const LeaveRequest = () => {
       setFormData(prev => ({
         ...prev,
         leaveType: value,
-        leaveCode: selectedPolicy ? selectedPolicy.leaveCode : ''
+        // Normal Leave has no policy row; it is deducted from the employee's Normal Leave balance
+        leaveCode: selectedPolicy ? selectedPolicy.leaveCode : (value === 'Normal Leave' ? 'NL' : '')
       }));
     } else if (name === 'fromDate') {
       setFormData(prev => {
@@ -648,6 +650,9 @@ const LeaveRequest = () => {
                   {leaveTypes.map((type, idx) => (
                     <option key={idx} value={type.leaveName}>{type.leaveName}</option>
                   ))}
+                  {leaveTypes.length > 0 && !leaveTypes.some(t => t.leaveCode === 'NL') && (
+                    <option value="Normal Leave">Normal Leave</option>
+                  )}
                   {leaveTypes.length === 0 && (
                     <>
                       <option value="Normal Leave">Normal Leave</option>
@@ -670,6 +675,9 @@ const LeaveRequest = () => {
                     </p>
                   );
                 })()}
+                {formData.leaveCode === 'NL' && (formData.employeeId || employeeId) && (
+                  <NormalLeaveBalance employeeId={formData.employeeId || employeeId} year={(formData.fromDate ? new Date(formData.fromDate).getFullYear() : undefined)} requestedDays={(formData.fromDate && formData.toDate ? Math.round((new Date(formData.toDate) - new Date(formData.fromDate)) / 86400000) + 1 : 0)} />
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
