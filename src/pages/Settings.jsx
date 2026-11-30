@@ -3,10 +3,11 @@ import { toast } from 'react-hot-toast';
 import {
   Plus, Search, Edit2, Trash2, X, User, Shield, Key, UserPlus, Eye, EyeOff,
   Award, Building, ChevronLeft, ChevronRight, Users, CheckCircle, Sliders,
-  CheckSquare, Square, RotateCcw, Lock, Unlock, Layers, Check, Utensils, Download, QrCode, History
+  CheckSquare, Square, RotateCcw, Lock, Unlock, Layers, Check, Utensils, Download, QrCode, History, GitBranch
 } from 'lucide-react';
 import api from '../lib/api';
 import SearchableEmployeeSelect from '../components/SearchableEmployeeSelect';
+import ApproverMappingPanel from '../components/ApproverMappingPanel';
 import { generateCanteenQrPdf } from '../lib/generateCanteenQrPdf';
 import {
   SYSTEM_MODULES,
@@ -733,6 +734,18 @@ const Settings = () => {
           </button>
 
           <button
+            onClick={() => setActiveTab('approvers')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+              activeTab === 'approvers'
+                ? 'bg-white text-indigo-700 shadow-sm border border-gray-200'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/50'
+            }`}
+          >
+            <GitBranch size={16} className={activeTab === 'approvers' ? 'text-indigo-600' : 'text-gray-400'} />
+            Leave/OT Approvers
+          </button>
+
+          <button
             onClick={() => setActiveTab('roles')}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
               activeTab === 'roles'
@@ -971,6 +984,9 @@ const Settings = () => {
       )}
 
       {/* ── TAB 2: Department HOD Assignment Setup Panel ─────────────── */}
+      {/* Leave/OT Approvers: admin raises -> HOD approves -> HR (per employee) */}
+      {activeTab === 'approvers' && <ApproverMappingPanel />}
+
       {activeTab === 'hod' && (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 max-w-4xl mx-auto">
           <div className="p-6 border-b border-gray-200 bg-gray-50/50 rounded-t-2xl">

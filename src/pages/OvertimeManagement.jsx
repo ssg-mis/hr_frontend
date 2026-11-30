@@ -6,7 +6,7 @@ import {
 import toast from "react-hot-toast";
 import api from "../lib/api";
 import useAuthStore from "../store/authStore";
-import HodInfo, { useMyHod, HodLabel } from "../components/HodInfo";
+import { HodLabel, ApprovalChainInfo } from "../components/HodInfo";
 import SearchableEmployeeSelect from "../components/SearchableEmployeeSelect";
 
 const IST = "Asia/Kolkata";
@@ -39,7 +39,6 @@ const formatPunch = (punch, workDate) => {
 
 const OvertimeManagement = () => {
   const { user, isAdmin, isHR, isHOD } = useAuthStore();
-  const { hod: myHod, loading: hodLoading } = useMyHod();
   const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: IST });
 
   const [loading, setLoading] = useState(false);
@@ -52,6 +51,8 @@ const OvertimeManagement = () => {
   // Modal states
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // False when the logged-in user is not allowed to raise for the selected employee (see ApprovalChainInfo)
+  const [canRaise, setCanRaise] = useState(true);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
 
@@ -204,7 +205,35 @@ const OvertimeManagement = () => {
   const selfEmp = employees.find(e => Number(e.id) === Number(user?.employeeId)) ||
     employees.find(e => e.biometricEmployeeCode && e.biometricEmployeeCode === user?.biometricEmployeeCode);
   const selfEmpId = selfEmp?.id ?? user?.employeeId;
-  const isForSelf = !formData.employeeId || String(formData.employeeId) === String(selfEmpId);
+
+  // Employees this user is the assigned admin of (admin & HOD sheet), with their assigned HOD.
+  // Fetched separately because /employees only returns oneself to an Employee login.
+  const [scopeEmployees, setScopeEmployees] = useState([]);
+  useEffect(() => {
+    api.get("/leaves/approval-scope")
+      .then((r) => {
+        const list = r?.data?.employees || [];
+        setScopeEmployees(list.map(e => ({
+          id: e.id,
+          candidateName: e.name,
+          biometricEmployeeCode: e.employeeCode,
+          departmentId: e.departmentId,
+          departmentName: e.department,
+          hodName: e.hodName,
+          hodCode: e.hodCode,
+        })));
+      })
+      .catch(() => {});
+  }, []);
+  // Picker: yourself, employees you are the assigned admin of, and (Admin login) the departments you head
+  const requestableEmployees = (() => {
+    const mappedIds = new Set(scopeEmployees.map(e => Number(e.id)));
+    const others = employees.filter(e =>
+      !mappedIds.has(Number(e.id)) && (
+        Number(e.id) === Number(user?.employeeId) ||
+        (isAdmin && (user?.headedDepartments || []).some(h => String(h.id) === String(e.departmentId) || h.name === e.departmentName))));
+    return [...others, ...scopeEmployees];
+  })();
 
   const handlePickEmployee = (picked) => {
     const emp = picked || selfEmp;
@@ -216,6 +245,7 @@ const OvertimeManagement = () => {
       employeeCode: emp.biometricEmployeeCode || "",
       department: emp.departmentName || "",
       hodName: emp.hodName || "",
+      hodCode: emp.hodCode || "",
     }));
   };
 
@@ -496,7 +526,10 @@ const OvertimeManagement = () => {
                   const isEmpHOD = isHOD; // HOD stage: only the department HOD (backend enforces the department)
                   const isEmpHR = isHR || isAdmin;
                   const isOwnRequest = Number(req.employeeId) === Number(user?.employeeId) || req.biometricEmployeeCode === user?.biometricEmployeeCode;
-                  const canHodApprove = isEmpHOD && req.status === "Pending HOD" && !isOwnRequest;
+                  // Server says whether this user is the HOD who approves this request (assigned or department HOD)
+                  const canHodApprove = typeof req.canHodAct === "boolean"
+                    ? req.canHodAct
+                    : isEmpHOD && req.status === "Pending HOD" && !isOwnRequest;
                   const canHrApprove = isEmpHR && req.status === "Pending HR" && !isOwnRequest;
                   const canHrEdit = isEmpHR && (isAdmin || !isOwnRequest);
                   const punchInText = formatPunch(req.punchIn, req.workDate);
@@ -654,13 +687,11 @@ const OvertimeManagement = () => {
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              {isAdmin && (
+              {(isAdmin || scopeEmployees.length > 0) && (
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">Employee *</label>
                   <SearchableEmployeeSelect
-                    employees={employees.filter(e =>
-                      Number(e.id) === Number(user?.employeeId) ||
-                      (user?.headedDepartments || []).some(h => String(h.id) === String(e.departmentId) || h.name === e.departmentName))}
+                    employees={requestableEmployees}
                     selectedEmployeeId={formData.employeeId}
                     onSelect={handlePickEmployee}
                     searchBy="both"
@@ -685,13 +716,8 @@ const OvertimeManagement = () => {
                 </div>
               </div>
 
-              <HodInfo
-                hodName={isForSelf ? myHod?.hodName : formData.hodName}
-                hodCode={isForSelf ? myHod?.hodCode : undefined}
-                departmentName={isForSelf ? (myHod?.departmentName || formData.department) : formData.department}
-                isSelfHod={isForSelf ? myHod?.isSelfHod : false}
-                loading={isForSelf ? hodLoading : false}
-              />
+              {/* Admin (raises) -> HOD (approves) -> HR for the employee this OT is for */}
+              <ApprovalChainInfo employeeId={formData.employeeId} onCanRaise={setCanRaise} />
 
               {/* OT Date */}
               <div>
@@ -760,9 +786,10 @@ const OvertimeManagement = () => {
                 </button>
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || !canRaise}
+                  title={!canRaise ? "You are not this employee's admin" : undefined}
                   className={`px-5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-all flex items-center gap-1.5 ${
-                    submitting ? "opacity-70 cursor-not-allowed" : ""
+                    submitting || !canRaise ? "opacity-70 cursor-not-allowed" : ""
                   }`}
                 >
                   {submitting ? "Submitting..." : "Submit Overtime Request"}

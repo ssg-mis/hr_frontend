@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, Check, Clock, Calendar, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
-import HodInfo, { HodLabel } from '../components/HodInfo';
+import { HodLabel, ApprovalChainInfo } from '../components/HodInfo';
 import { api } from '../lib/api';
 import SearchableEmployeeSelect from '../components/SearchableEmployeeSelect';
 
@@ -31,6 +31,8 @@ const LeaveManagement = () => {
   // New state for leave request modal
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // False when the logged-in user is not allowed to raise for the selected employee (see ApprovalChainInfo)
+  const [canRaise, setCanRaise] = useState(true);
   const [employees, setEmployees] = useState([]);
   const [hods, setHods] = useState([]);
   const [leaveTypes, setLeaveTypes] = useState([]);
@@ -103,13 +105,29 @@ const LeaveManagement = () => {
     }));
   };
 
-  // Admin can raise a request only for employees of the departments they head (plus themselves)
+  // Employees this user is the assigned admin of (admin & HOD sheet); the server sends their
+  // basic details and assigned HOD (an Employee login cannot list other employees otherwise)
+  const [approvalScope, setApprovalScope] = useState({ adminOf: [], hodOf: [], employees: [] });
+  useEffect(() => {
+    api.get('/leaves/approval-scope')
+      .then((r) => { if (r.success && r.data) setApprovalScope({ adminOf: [], hodOf: [], employees: [], ...r.data }); })
+      .catch(() => {});
+  }, []);
+  const isAssignedAdmin = approvalScope.adminOf.length > 0;
+  // Who can be picked in "New Leave Request": yourself, employees you are the assigned admin of,
+  // and (Admin login) employees of the departments you head
+  const canPickEmployee = isAdmin || isAssignedAdmin;
   const headedDepts = user?.headedDepartments || [];
-  const requestableEmployees = !isAdmin
-    ? employees
-    : employees.filter(e =>
+  const requestableEmployees = (() => {
+    if (!canPickEmployee) return employees;
+    const mapped = approvalScope.employees || [];
+    const mappedIds = new Set(mapped.map(e => Number(e.id)));
+    const others = employees.filter(e =>
+      !mappedIds.has(Number(e.id)) && (
         Number(e.id) === Number(user?.employeeId) ||
-        headedDepts.some(h => String(h.id) === String(e.departmentId) || h.name === e.department));
+        (isAdmin && headedDepts.some(h => String(h.id) === String(e.departmentId) || h.name === e.department))));
+    return [...others, ...mapped];
+  })();
 
   // Fetch employees from backend
   const fetchEmployees = async () => {
@@ -158,8 +176,11 @@ const LeaveManagement = () => {
 
 
   // Handle employee selection
-  const handleEmployeeChange = (selectedName) => {
-    const selectedEmployee = employees.find(emp => emp.name === selectedName);
+  // Pick by id when given (names are not unique), else by name
+  const handleEmployeeChange = (selectedName, selectedId) => {
+    const selectedEmployee = selectedId != null
+      ? requestableEmployees.find(emp => Number(emp.id) === Number(selectedId))
+      : employees.find(emp => emp.name === selectedName);
     setFormData(prev => ({
       ...prev,
       employeeName: selectedName,
@@ -485,7 +506,10 @@ const LeaveManagement = () => {
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                 <div className="flex space-x-2">
                   {item.status === 'Pending HOD' && (
-                    user?.roles?.some(r => r.toLowerCase() === 'hod') || user?.role === 'hod'
+                    // Server says whether this user is the HOD who approves this request (assigned or department HOD)
+                    typeof item.canHodAct === 'boolean'
+                      ? item.canHodAct
+                      : (user?.roles?.some(r => r.toLowerCase() === 'hod') || user?.role === 'hod')
                   ) && (
                     <>
                       <button
@@ -835,7 +859,7 @@ const LeaveManagement = () => {
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Employee Name *</label>
-                {!isAdmin ? (
+                {!canPickEmployee ? (
                   <input
                     type="text"
                     name="employeeName"
@@ -847,7 +871,7 @@ const LeaveManagement = () => {
                   <SearchableEmployeeSelect
                     employees={requestableEmployees.map(e => ({ ...e, employee_id: e.id, employee_code: e.employeeCode }))}
                     selectedEmployeeId={formData.employeeId}
-                    onSelect={(emp) => emp && handleEmployeeChange(emp.name)}
+                    onSelect={(emp) => emp && handleEmployeeChange(emp.name, emp.id ?? emp.employee_id)}
                     searchBy="both"
                     placeholder="Search by employee code or name..."
                   />
@@ -876,13 +900,8 @@ const LeaveManagement = () => {
                 />
               </div>
 
-              {formData.employeeName && (
-                <HodInfo
-                  hodName={formData.hodName}
-                  hodCode={formData.hodCode}
-                  departmentName={formData.department}
-                  isSelfHod={!!formData.hodCode && formData.hodCode === formData.employeeCode}
-                />
+              {formData.employeeId && (
+                <ApprovalChainInfo employeeId={formData.employeeId} onCanRaise={setCanRaise} />
               )}
 
               <div>
@@ -966,9 +985,10 @@ const LeaveManagement = () => {
                 </button>
                 <button
                   type="submit"
-                  className={`px-4 py-2 text-white bg-indigo-600 rounded-md hover:bg-indigo-700 min-h-[42px] flex items-center justify-center ${submitting ? 'opacity-75 cursor-not-allowed' : ''
+                  className={`px-4 py-2 text-white bg-indigo-600 rounded-md hover:bg-indigo-700 min-h-[42px] flex items-center justify-center ${submitting || !canRaise ? 'opacity-75 cursor-not-allowed' : ''
                     }`}
-                  disabled={submitting}
+                  disabled={submitting || !canRaise}
+                  title={!canRaise ? "You are not this employee's admin" : undefined}
                 >
                   {submitting ? (
                     <div className="flex items-center">
