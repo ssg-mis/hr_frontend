@@ -591,12 +591,14 @@ const Settings = () => {
 
   const handleSaveExternalUser = async (e) => {
     e.preventDefault();
-    const { id, name, mobile, companyName, password, pages, isActive } = editingExternal;
+    const { id, name, mobile, companyName, password, pages, isActive, role } = editingExternal;
+    // External Administrator: full access, no canteen page switches
+    const isExtAdmin = role === 'Admin';
     if (!name.trim()) {
       toast.error('Name is required');
       return;
     }
-    if (!pages.some((p) => CANTEEN_TOGGLE_PATHS.includes(p))) {
+    if (!isExtAdmin && !pages.some((p) => CANTEEN_TOGGLE_PATHS.includes(p))) {
       toast.error('Enable at least one canteen feature, or delete the user instead');
       return;
     }
@@ -605,7 +607,7 @@ const Settings = () => {
       await api.put(`/external-users/${id}`, {
         name, mobile, companyName, isActive,
         ...(password ? { password } : {}),
-        allowedPages: normalizeCanteenPages(pages),
+        ...(isExtAdmin ? {} : { allowedPages: normalizeCanteenPages(pages) }),
       });
       toast.success('External user updated successfully');
       setEditingExternal(null);
@@ -1282,6 +1284,7 @@ const Settings = () => {
                             password: '',
                             isActive: x.isActive,
                             pages: x.allowedPages || [],
+                            role: x.role,
                           })}
                           className="px-3 py-1 text-xs text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 border border-indigo-200 rounded-lg font-bold transition-colors flex items-center gap-1"
                         >
@@ -1437,7 +1440,14 @@ const Settings = () => {
                     />
                     Active (can log in)
                   </label>
-                  <CanteenAccessToggles pages={editingExternal.pages} onChange={(pages) => setEditingExternal({ ...editingExternal, pages })} />
+                  {editingExternal.role === 'Admin' ? (
+                    <div className="rounded-xl border border-indigo-100 bg-indigo-50 px-4 py-3 text-sm text-indigo-800">
+                      <div className="font-bold">Administrator · full access</div>
+                      <div className="text-xs mt-0.5">This login can open every page, like any Admin. Canteen feature switches don't apply. Use Deactivate or Delete to remove access.</div>
+                    </div>
+                  ) : (
+                    <CanteenAccessToggles pages={editingExternal.pages} onChange={(pages) => setEditingExternal({ ...editingExternal, pages })} />
+                  )}
                 </div>
                 <div className="p-5 border-t border-gray-200 flex justify-end gap-2">
                   <button
