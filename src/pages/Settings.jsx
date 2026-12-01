@@ -1264,11 +1264,12 @@ const Settings = () => {
                         <span className="font-bold text-gray-900">{x.name}</span>
                         <span className="ml-2 text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">{x.username}</span>
                         <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">External</span>
+                        {x.role === 'Admin' && <span className="ml-1.5 text-[10px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">Administrator · full access</span>}
                         {!x.isActive && <span className="ml-1.5 text-[10px] font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded-full">Inactive</span>}
                         <p className="text-xs font-medium text-gray-500 mt-0.5">
                           {[x.companyName, x.mobile].filter(Boolean).join(' · ') || '—'} · Login ID: {x.username}
                         </p>
-                        <FeatureBadges pages={x.allowedPages || []} />
+                        {x.role !== 'Admin' && <FeatureBadges pages={x.allowedPages || []} />}
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <button
