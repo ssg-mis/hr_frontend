@@ -18,9 +18,9 @@ const COLS = [
 
 const sum = (rows, key) => rows.reduce((s, r) => s + (r[key] || 0), 0);
 
-const MonthlyAttendanceReport = ({ departmentId, employeeId, search, fromMonth, toMonth }) => {
+const MonthlyAttendanceReport = ({ branchId, departmentId, employeeId, search, fromMonth, toMonth }) => {
   const [downloading, setDownloading] = useState(false);
-  const { data, loading, error } = useReport('monthly-attendance', { fromMonth, toMonth, departmentId, employeeId });
+  const { data, loading, error } = useReport('monthly-attendance', { fromMonth, toMonth, branchId, departmentId, employeeId });
 
   const term = search.trim().toLowerCase();
   const records = (data?.records || []).filter((r) =>

@@ -3,9 +3,9 @@ import { toast } from 'react-hot-toast';
 import { useReport, StatCards, SectionHeader, ReportStatus, ReportTable } from './ReportParts';
 import { downloadExcel, formatDate, formatMoney } from './reportUtils';
 
-const CanteenReport = ({ departmentId, employeeId, search, from, to }) => {
+const CanteenReport = ({ branchId, departmentId, employeeId, search, from, to }) => {
   const [downloading, setDownloading] = useState(false);
-  const { data, loading, error } = useReport('canteen', { from, to, departmentId, employeeId });
+  const { data, loading, error } = useReport('canteen', { from, to, branchId, departmentId, employeeId });
 
   const term = search.trim().toLowerCase();
   const summary = (data?.summary || []).filter((e) =>

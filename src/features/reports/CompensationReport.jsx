@@ -5,10 +5,10 @@ import { downloadExcel, formatDate, formatMoney } from './reportUtils';
 
 const STATUSES = ['all', 'Approved', 'Pending HOD', 'Pending HR', 'Rejected'];
 
-const CompensationReport = ({ departmentId, employeeId, search, from, to }) => {
+const CompensationReport = ({ branchId, departmentId, employeeId, search, from, to }) => {
   const [status, setStatus] = useState('all');
   const [downloading, setDownloading] = useState(false);
-  const { data, loading, error } = useReport('compensation', { from, to, status, departmentId, employeeId });
+  const { data, loading, error } = useReport('compensation', { from, to, status, branchId, departmentId, employeeId });
 
   const term = search.trim().toLowerCase();
   const match = (r) => !term || [r.name, r.employeeCode, r.compensationNumber].some((v) => String(v || '').toLowerCase().includes(term));

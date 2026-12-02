@@ -4,9 +4,9 @@ import { AlertTriangle } from 'lucide-react';
 import { useReport, StatCards, SectionHeader, ReportStatus, ReportTable, StatusBadge } from './ReportParts';
 import { downloadExcel, formatMoney, formatMonthLabel } from './reportUtils';
 
-const BonusReport = ({ departmentId, employeeId, search, fromMonth, toMonth }) => {
+const BonusReport = ({ branchId, departmentId, employeeId, search, fromMonth, toMonth }) => {
   const [downloading, setDownloading] = useState(false);
-  const { data, loading, error } = useReport('bonus', { fromMonth, toMonth, departmentId, employeeId });
+  const { data, loading, error } = useReport('bonus', { fromMonth, toMonth, branchId, departmentId, employeeId });
 
   const term = search.trim().toLowerCase();
   const match = (r) => !term || [r.name, r.employeeCode].some((v) => String(v || '').toLowerCase().includes(term));

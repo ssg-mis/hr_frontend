@@ -5,9 +5,9 @@ import { downloadExcel, formatDate, formatMoney, formatMonthLabel } from './repo
 
 const pct = (v) => (v === null || v === undefined ? '—' : `${v}%`);
 
-const IncrementReport = ({ departmentId, employeeId, search, fromMonth, toMonth }) => {
+const IncrementReport = ({ branchId, departmentId, employeeId, search, fromMonth, toMonth }) => {
   const [downloading, setDownloading] = useState(false);
-  const { data, loading, error } = useReport('increment', { fromMonth, toMonth, departmentId, employeeId });
+  const { data, loading, error } = useReport('increment', { fromMonth, toMonth, branchId, departmentId, employeeId });
 
   const term = search.trim().toLowerCase();
   const records = (data?.records || []).filter((r) =>

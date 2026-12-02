@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Search, Calendar, Filter, Users, ClipboardList, Utensils, Clock, TrendingUp, Landmark, HeartPulse, Gift, CalendarDays, CalendarOff, AlarmClock, Timer } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Search, Calendar, Filter, Building2, Users, ClipboardList, Utensils, Clock, TrendingUp, Landmark, HeartPulse, Gift, CalendarDays, CalendarOff, AlarmClock, Timer } from 'lucide-react';
 import api from '../lib/api';
 import SearchableEmployeeSelect from '../components/SearchableEmployeeSelect';
 import EmployeeDetailsReport from '../features/reports/EmployeeDetailsReport';
@@ -53,7 +54,14 @@ const Report = () => {
   // Admin/HR see every report; anyone else only the reports switched on for them (e.g. '/report/canteen')
   const visibleReports = REPORTS.filter((r) => isAdmin || isHR || hasPageAccess(`/report/${r.id}`));
 
-  const [activeId, setActiveId] = useState(() => visibleReports[0]?.id);
+  // Links from the dashboard open a report already filtered: /report?report=leave&branchId=7
+  const [searchParams] = useSearchParams();
+  const [activeId, setActiveId] = useState(() => {
+    const wanted = searchParams.get('report');
+    return visibleReports.some((r) => r.id === wanted) ? wanted : visibleReports[0]?.id;
+  });
+  const [companies, setCompanies] = useState([]);
+  const [branchId, setBranchId] = useState(() => searchParams.get('branchId') || '');
   const [departments, setDepartments] = useState([]);
   const [employeeOptions, setEmployeeOptions] = useState([]);
   const [departmentId, setDepartmentId] = useState('');
@@ -68,15 +76,17 @@ const Report = () => {
 
   useEffect(() => {
     api.get('/departments').then((res) => setDepartments(res?.data || [])).catch(() => setDepartments([]));
+    api.get('/company-branches').then((res) => setCompanies(res?.data || [])).catch(() => setCompanies([]));
     api.get('/reports/employee-options').then((res) => setEmployeeOptions(res?.data || [])).catch(() => setEmployeeOptions([]));
   }, []);
 
-  // Employee picker follows the department filter
+  // Employee picker follows the company and department filters
   const visibleEmployees = useMemo(() => {
-    if (!departmentId) return employeeOptions;
-    const deptName = departments.find((d) => String(d.id) === String(departmentId))?.name;
-    return employeeOptions.filter((e) => e.department_name === deptName);
-  }, [employeeOptions, departments, departmentId]);
+    const deptName = departmentId ? departments.find((d) => String(d.id) === String(departmentId))?.name : null;
+    return employeeOptions.filter((e) =>
+      (!branchId || String(e.branch_id) === String(branchId)) &&
+      (!departmentId || String(e.department_id) === String(departmentId) || (e.department_id == null && e.department_name === deptName)));
+  }, [employeeOptions, departments, departmentId, branchId]);
 
   const active = visibleReports.find((r) => r.id === activeId) || visibleReports[0];
   const ActiveReport = active?.Component;
@@ -125,7 +135,7 @@ const Report = () => {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1.6fr] gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_1.6fr] gap-3">
           <div className="flex items-center border border-gray-300 rounded-xl px-3 py-2 bg-white">
             <Search size={16} className="text-gray-400 mr-2 shrink-0" />
             <input
@@ -135,6 +145,19 @@ const Report = () => {
               placeholder="Search name or code in results..."
               className="w-full border-none focus:outline-none text-sm"
             />
+          </div>
+
+          <div className="flex items-center border border-gray-300 rounded-xl px-3 py-2 bg-white">
+            <Building2 size={16} className="text-gray-400 mr-2 shrink-0" />
+            <select
+              value={branchId}
+              onChange={(e) => { setBranchId(e.target.value); setEmployeeId(''); }}
+              className="w-full border-none focus:outline-none text-sm bg-transparent"
+              aria-label="Company"
+            >
+              <option value="">All Companies</option>
+              {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
           </div>
 
           <div className="flex items-center border border-gray-300 rounded-xl px-3 py-2 bg-white">
@@ -212,6 +235,7 @@ const Report = () => {
       <div className="bg-white rounded-2xl p-5 border border-gray-200/80 shadow-sm">
         <ActiveReport
           key={active.id}
+          branchId={branchId}
           departmentId={departmentId}
           employeeId={employeeId}
           search={search}

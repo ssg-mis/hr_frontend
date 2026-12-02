@@ -38,10 +38,10 @@ const CONFIG = {
 
 const sumBy = (rows, key) => rows.reduce((s, r) => s + Number(r[key] || 0), 0);
 
-const StatutoryReport = ({ kind, departmentId, employeeId, search, fromMonth, toMonth }) => {
+const StatutoryReport = ({ kind, branchId, departmentId, employeeId, search, fromMonth, toMonth }) => {
   const cfg = CONFIG[kind];
   const [downloading, setDownloading] = useState(false);
-  const { data, loading, error } = useReport(cfg.path, { fromMonth, toMonth, departmentId, employeeId });
+  const { data, loading, error } = useReport(cfg.path, { fromMonth, toMonth, branchId, departmentId, employeeId });
 
   const term = search.trim().toLowerCase();
   const records = (data?.records || []).filter((r) =>

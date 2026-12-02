@@ -31,9 +31,9 @@ const TOTAL_COLS = [
   { key: 'paidDays', label: 'Paid Days' },
 ];
 
-const AttendanceRegisterReport = ({ departmentId, employeeId, search, month }) => {
+const AttendanceRegisterReport = ({ branchId, departmentId, employeeId, search, month }) => {
   const [downloading, setDownloading] = useState(false);
-  const { data, loading, error } = useReport('attendance-register', { month, departmentId, employeeId });
+  const { data, loading, error } = useReport('attendance-register', { month, branchId, departmentId, employeeId });
 
   const term = search.trim().toLowerCase();
   const employees = (data?.employees || []).filter((e) =>
