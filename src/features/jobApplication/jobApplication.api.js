@@ -25,9 +25,9 @@ export const jobApplicationApi = {
   listFollowUps: (applicationNumber) =>
     api.get(`/job-applications/${applicationNumber}/follow-ups`).then((r) => r.data),
 
-  addFollowUp: (applicationNumber, { notes, outcome, nextDate = null }) =>
+  addFollowUp: (applicationNumber, { notes, outcome, nextDate = null, feedback = null, attachments = [] }) =>
     api
-      .post(`/job-applications/${applicationNumber}/follow-ups`, { notes, outcome, nextDate })
+      .post(`/job-applications/${applicationNumber}/follow-ups`, { notes, outcome, nextDate, feedback, attachments })
       .then((r) => r.data),
 
   // Advance stage (e.g. schedule interview, reject, hold).

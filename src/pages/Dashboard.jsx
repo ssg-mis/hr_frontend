@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   BarChart,
@@ -33,6 +33,7 @@ import {
   Activity,
   MapPin,
   Building2,
+  ClipboardList,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import useAuthStore from '../store/authStore';
@@ -241,13 +242,72 @@ const CustomTooltip = ({ active, payload, label }) => {
   );
 };
 
+/* ─── Reports reachable from the dashboard (ids match pages/Report.jsx) ─── */
+const DASHBOARD_REPORTS = [
+  { id: 'employees', label: 'Employee Details' },
+  { id: 'attendanceRegister', label: 'Attendance Register' },
+  { id: 'monthlyAttendance', label: 'Monthly Attendance' },
+  { id: 'leave', label: 'Leave' },
+  { id: 'lateEarly', label: 'Late / Early' },
+  { id: 'overtime', label: 'Overtime' },
+  { id: 'canteen', label: 'Canteen' },
+  { id: 'compensation', label: 'Compensation' },
+  { id: 'increment', label: 'Increment' },
+  { id: 'bonus', label: 'Bonus' },
+  { id: 'pf', label: 'PF' },
+  { id: 'esic', label: 'ESIC' },
+];
+
+/* ─── Company card ────────────────────────────────────────────── */
+const CompanyCard = ({ c, selected, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={`text-left rounded-2xl border p-4 transition-all ${
+      selected ? 'border-indigo-500 ring-2 ring-indigo-200 bg-indigo-50/40' : 'border-gray-100 bg-white hover:shadow-md hover:border-indigo-200'
+    }`}
+  >
+    <div className="flex items-start gap-2">
+      <Building2 size={16} className="text-indigo-600 mt-0.5 shrink-0" />
+      <span className="text-xs font-bold text-gray-800 leading-snug">{c.name}</span>
+    </div>
+    <div className="mt-3 flex items-end gap-4">
+      <div>
+        <div className="text-2xl font-black text-gray-900 leading-none">{c.activeEmployees}</div>
+        <div className="text-[10px] font-semibold text-gray-400 uppercase mt-1">Active staff</div>
+      </div>
+      <div>
+        <div className="text-lg font-bold text-emerald-600 leading-none">{c.presentToday}</div>
+        <div className="text-[10px] font-semibold text-gray-400 uppercase mt-1">Present today</div>
+      </div>
+      <div>
+        <div className="text-lg font-bold text-rose-600 leading-none">{c.onLeaveToday}</div>
+        <div className="text-[10px] font-semibold text-gray-400 uppercase mt-1">On leave</div>
+      </div>
+    </div>
+    <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-semibold">
+      <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">Leave pending {c.pendingLeaves}</span>
+      <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">OT pending {c.pendingOvertime}</span>
+      <span className="px-1.5 py-0.5 rounded bg-red-50 text-red-700">Resignations {c.pendingResignations}</span>
+    </div>
+  </button>
+);
+
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    MAIN DASHBOARD
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 const Dashboard = () => {
   const user = useAuthStore((state) => state.user);
   const isEmployeeOnly = useAuthStore((state) => state.isEmployeeOnly);
+  const isAdmin = useAuthStore((state) => state.isAdmin);
+  const isHR = useAuthStore((state) => state.isHR);
   const navigate = useNavigate();
+
+  // Company filter: '' = all companies; otherwise a company_branches id
+  const [branchId, setBranchId] = useState('');
+  const [companies, setCompanies] = useState([]);
+  const firstLoad = useRef(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -267,8 +327,10 @@ const Dashboard = () => {
     }
 
     const load = async () => {
-      setLoading(true);
+      // Full-page spinner only the first time; switching company just refreshes the numbers
+      if (firstLoad.current) setLoading(true); else setRefreshing(true);
       setError(null);
+      const q = branchId ? `?branchId=${branchId}` : '';
       try {
         const [
           statsRes,
@@ -278,15 +340,19 @@ const Dashboard = () => {
           departmentRes,
           activityRes,
           eventsRes,
+          companyRes,
         ] = await Promise.all([
           api.get('/dashboard/stats'),
-          api.get('/dashboard/monthly-hiring'),
-          api.get('/dashboard/designation-distribution'),
-          api.get('/dashboard/status-distribution'),
-          api.get('/dashboard/department-distribution'),
-          api.get('/dashboard/recent-activity'),
+          api.get(`/dashboard/monthly-hiring${q}`),
+          api.get(`/dashboard/designation-distribution${q}`),
+          api.get(`/dashboard/status-distribution${q}`),
+          api.get(`/dashboard/department-distribution${q}`),
+          api.get(`/dashboard/recent-activity${q}`),
           api.get('/dashboard/upcoming-events'),
+          // Company cards are extra: if this fails the rest of the dashboard still shows
+          api.get('/dashboard/company-summary').catch(() => ({ data: [] })),
         ]);
+        setCompanies(companyRes.data || []);
         setStats(statsRes.data || {});
         setMonthlyData(monthlyRes.data || []);
         setDesignationData(designationRes.data || []);
@@ -303,10 +369,30 @@ const Dashboard = () => {
         setError(err.message || 'Failed to load dashboard data');
       } finally {
         setLoading(false);
+        setRefreshing(false);
+        firstLoad.current = false;
       }
     };
     load();
-  }, [isEmployeeOnly, navigate]);
+  }, [isEmployeeOnly, navigate, branchId]);
+
+  // Numbers for the KPI cards: all companies from /stats, or the selected company's row
+  const selectedCompany = companies.find((c) => String(c.id) === String(branchId));
+  const kpi = selectedCompany
+    ? {
+        ...stats,
+        totalEmployees: selectedCompany.totalEmployees,
+        activeEmployees: selectedCompany.activeEmployees,
+        relievedEmployees: selectedCompany.relievedEmployees,
+        pendingLeaves: selectedCompany.pendingLeaves,
+        onLeaveToday: selectedCompany.onLeaveToday,
+        hiredThisMonth: selectedCompany.hiredThisMonth,
+        resignedThisMonth: selectedCompany.resignedThisMonth,
+      }
+    : stats;
+  const allCompaniesNote = selectedCompany ? ' (all companies)' : '';
+  // A HOD's summary only counts their departments: hide companies with nobody in them
+  const companyCards = isAdmin || isHR ? companies : companies.filter((c) => c.totalEmployees > 0);
 
   if (isEmployeeOnly) {
     return null;
@@ -382,24 +468,58 @@ const Dashboard = () => {
 
           <div className="flex items-center gap-3 self-start md:self-auto shrink-0">
             <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 text-center min-w-[100px]">
-              <span className="block text-2xl font-black text-white">{stats.totalEmployees ?? 0}</span>
+              <span className="block text-2xl font-black text-white">{kpi.totalEmployees ?? 0}</span>
               <span className="text-[10px] font-semibold text-indigo-200 uppercase tracking-wider">Total Staff</span>
             </div>
             <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 text-center min-w-[100px]">
-              <span className="block text-2xl font-black text-emerald-300">{stats.activeEmployees ?? 0}</span>
+              <span className="block text-2xl font-black text-emerald-300">{kpi.activeEmployees ?? 0}</span>
               <span className="text-[10px] font-semibold text-indigo-200 uppercase tracking-wider">Active</span>
             </div>
           </div>
         </div>
       </div>
 
+      {/* ── Company filter ─────────────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm w-full sm:w-auto">
+          <Building2 size={16} className="text-indigo-600 shrink-0" />
+          <span className="text-xs font-bold text-gray-500 uppercase shrink-0">Company</span>
+          <select
+            value={branchId}
+            onChange={(e) => setBranchId(e.target.value)}
+            className="min-w-0 flex-1 sm:w-80 border-none focus:outline-none text-sm font-semibold text-gray-800 bg-transparent"
+            aria-label="Company"
+          >
+            <option value="">All companies</option>
+            {companyCards.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+        {refreshing && (
+          <span className="inline-flex items-center gap-1.5 text-xs text-gray-500"><Loader2 size={14} className="animate-spin" /> Updating…</span>
+        )}
+      </div>
+
+      {/* ── All companies ──────────────────────────────────────── */}
+      {companyCards.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          {companyCards.map((c) => (
+            <CompanyCard
+              key={c.id}
+              c={c}
+              selected={String(c.id) === String(branchId)}
+              onClick={() => setBranchId(String(c.id) === String(branchId) ? '' : String(c.id))}
+            />
+          ))}
+        </div>
+      )}
+
       {/* ── KPI Stat Cards ─────────────────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-5">
         <StatCard
           icon={Users}
           label="Total Employees"
-          value={stats.totalEmployees}
-          trend={stats.hiredThisMonth}
+          value={kpi.totalEmployees}
+          trend={kpi.hiredThisMonth}
           trendLabel="joined this month"
           color="text-indigo-600"
           bgColor="bg-indigo-50"
@@ -407,48 +527,72 @@ const Dashboard = () => {
         <StatCard
           icon={UserCheck}
           label="Active Staff"
-          value={stats.activeEmployees}
+          value={kpi.activeEmployees}
           color="text-emerald-600"
           bgColor="bg-emerald-50"
         />
         <StatCard
           icon={UserX}
           label="Resigned"
-          value={stats.relievedEmployees}
-          trend={stats.resignedThisMonth}
+          value={kpi.relievedEmployees}
+          trend={kpi.resignedThisMonth}
           trendLabel="this month"
           color="text-red-600"
           bgColor="bg-red-50"
         />
         <StatCard
           icon={Briefcase}
-          label="Open Vacancies"
-          value={stats.openVacancies}
+          label={`Open Vacancies${allCompaniesNote}`}
+          value={kpi.openVacancies}
           color="text-blue-600"
           bgColor="bg-blue-50"
         />
         <StatCard
           icon={CalendarClock}
           label="Pending Leaves"
-          value={stats.pendingLeaves}
+          value={kpi.pendingLeaves}
           color="text-amber-600"
           bgColor="bg-amber-50"
         />
         <StatCard
           icon={CalendarDays}
           label="On Leave Today"
-          value={stats.onLeaveToday ?? 0}
+          value={kpi.onLeaveToday ?? 0}
           color="text-rose-600"
           bgColor="bg-rose-50"
         />
         <StatCard
           icon={CreditCard}
-          label="Active EMIs"
-          value={stats.activeEMIs}
+          label={`Active EMIs${allCompaniesNote}`}
+          value={kpi.activeEMIs}
           color="text-violet-600"
           bgColor="bg-violet-50"
         />
       </div>
+
+      {/* ── Reports (Admin/HR): open any report filtered to the selected company ── */}
+      {(isAdmin || isHR) && (
+        <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2">
+              <ClipboardList size={16} className="text-indigo-600" /> Reports
+            </h3>
+            <span className="text-xs text-gray-500 truncate">{selectedCompany ? selectedCompany.name : 'All companies'}</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {DASHBOARD_REPORTS.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => navigate(`/report?report=${r.id}${branchId ? `&branchId=${branchId}` : ''}`)}
+                className="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg hover:bg-indigo-100"
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── Charts Row 1 ───────────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">

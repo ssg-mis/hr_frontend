@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Search, X, Phone, CalendarClock, CalendarCheck, Ban, Users } from 'lucide-react';
+import { Search, X, Phone, CalendarClock, CalendarCheck, Ban, Users, Upload, Paperclip, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { jobApplicationApi } from '../jobApplication/jobApplication.api';
+import { uploadFile } from '../upload/upload.api';
 
 const OUTCOMES = ['Interested', 'Not Interested'];
 const INTERVIEW_MODES = ['In-Person', 'Phone', 'Video'];
@@ -16,7 +17,9 @@ const FollowUpPage = () => {
   // Follow-up modal
   const [followingUp, setFollowingUp] = useState(null); // candidate row
   const [history, setHistory] = useState([]);
-  const [followForm, setFollowForm] = useState({ notes: '', outcome: 'Interested', nextDate: '' });
+  const [followForm, setFollowForm] = useState({ notes: '', outcome: 'Interested', nextDate: '', feedback: '' });
+  const [followFiles, setFollowFiles] = useState([]); // [{ name, url }] uploaded with this call
+  const [uploading, setUploading] = useState(false);
 
   // Interview scheduling modal
   const [scheduling, setScheduling] = useState(null); // candidate row
@@ -44,7 +47,8 @@ const FollowUpPage = () => {
   };
 
   const openFollowUp = async (candidate) => {
-    setFollowForm({ notes: '', outcome: 'Interested', nextDate: '' });
+    setFollowForm({ notes: '', outcome: 'Interested', nextDate: '', feedback: '' });
+    setFollowFiles([]);
     setFollowingUp(candidate);
     try {
       setHistory(await jobApplicationApi.listFollowUps(candidate.applicationNumber));
@@ -61,6 +65,8 @@ const FollowUpPage = () => {
         notes: followForm.notes || null,
         outcome: followForm.outcome,
         nextDate: followForm.nextDate || null,
+        feedback: followForm.feedback || null,
+        attachments: followFiles,
       });
       toast.success('Follow-up logged');
       setFollowingUp(null);
@@ -69,6 +75,24 @@ const FollowUpPage = () => {
       toast.error(error.message || 'Failed to log follow-up');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  // Files for this call (feedback form, recording, CV…): uploaded now, saved with the follow-up
+  const handleFollowFiles = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length) return;
+    setUploading(true);
+    try {
+      for (const file of files) {
+        const url = await uploadFile(file, 'follow-ups');
+        setFollowFiles((prev) => [...prev, { name: file.name, url }]);
+      }
+    } catch (err) {
+      toast.error(err.message || 'Failed to upload file');
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -238,6 +262,24 @@ const FollowUpPage = () => {
                   <textarea rows={3} value={followForm.notes} onChange={(e) => setFollowForm((f) => ({ ...f, notes: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Notes from the call..." />
                 </div>
                 <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1">Feedback</label>
+                  <textarea rows={3} value={followForm.feedback} onChange={(e) => setFollowForm((f) => ({ ...f, feedback: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Your feedback on the candidate (communication, interest, fit...)" />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1">Attachments</label>
+                  <p className="text-xs text-gray-400 mb-2">Feedback form, CV, call notes etc. (PDF / image / Word)</p>
+                  {followFiles.map((a, i) => (
+                    <div key={a.url} className="flex items-center justify-between gap-2 text-xs bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1.5 mb-1.5">
+                      <a href={a.url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-indigo-700 hover:underline truncate"><Paperclip size={12} /> {a.name}</a>
+                      <button type="button" onClick={() => setFollowFiles((prev) => prev.filter((_, j) => j !== i))} className="text-red-500 hover:text-red-700" aria-label={`Remove ${a.name}`}><Trash2 size={14} /></button>
+                    </div>
+                  ))}
+                  <label className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 ${uploading ? 'opacity-60 pointer-events-none' : ''}`}>
+                    <Upload size={13} /> {uploading ? 'Uploading...' : 'Add File'}
+                    <input type="file" multiple accept=".pdf,image/*,.doc,.docx" className="hidden" disabled={uploading} onChange={handleFollowFiles} />
+                  </label>
+                </div>
+                <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-1">Next Follow-up Date</label>
                   <input type="date" value={followForm.nextDate} onChange={(e) => setFollowForm((f) => ({ ...f, nextDate: e.target.value }))} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
@@ -253,6 +295,14 @@ const FollowUpPage = () => {
                             <span className="text-gray-400">{fmtDateTime(h.createdAt)}</span>
                           </div>
                           {h.notes && <p className="text-gray-600 mt-1">{h.notes}</p>}
+                          {h.feedback && <p className="text-gray-700 mt-1"><span className="font-semibold">Feedback:</span> {h.feedback}</p>}
+                          {Array.isArray(h.attachments) && h.attachments.length > 0 && (
+                            <div className="flex flex-wrap gap-1.5 mt-1">
+                              {h.attachments.map((a) => (
+                                <a key={a.url} href={a.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-indigo-700 hover:underline"><Paperclip size={11} /> {a.name}</a>
+                              ))}
+                            </div>
+                          )}
                           {h.nextDate && <p className="text-gray-400 mt-0.5">Next: {fmtDate(h.nextDate)}</p>}
                         </div>
                       ))}
@@ -262,7 +312,7 @@ const FollowUpPage = () => {
               </div>
               <div className="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50">
                 <button type="button" onClick={() => setFollowingUp(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
-                <button type="submit" disabled={submitting} className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">{submitting ? 'Saving...' : 'Log Follow-up'}</button>
+                <button type="submit" disabled={submitting || uploading} className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">{submitting ? 'Saving...' : 'Log Follow-up'}</button>
               </div>
             </form>
           </div>

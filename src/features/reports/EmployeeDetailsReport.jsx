@@ -121,11 +121,11 @@ const ProfileCard = ({ emp, onClose }) => (
   </div>
 );
 
-const EmployeeDetailsReport = ({ departmentId, employeeId, search }) => {
+const EmployeeDetailsReport = ({ branchId, departmentId, employeeId, search }) => {
   const [status, setStatus] = useState('Active');
   const [selected, setSelected] = useState(null);
   const [downloading, setDownloading] = useState(false);
-  const { data, loading, error } = useReport('employees', { departmentId, employeeId, status });
+  const { data, loading, error } = useReport('employees', { branchId, departmentId, employeeId, status });
 
   const term = search.trim().toLowerCase();
   const rows = (data || []).filter((e) =>

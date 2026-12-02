@@ -68,10 +68,10 @@ const BASE_RECORD_COLS = [
 const toExcelColumns = (cols) => cols.map((c) => ({ header: c.excelHeader || c.label, key: c.key, width: 13 }));
 const toExcelRows = (rows, cols) => rows.map((r) => Object.fromEntries(cols.map((c) => [c.key, c.excel ? c.excel(r) : (r[c.key] ?? '')])));
 
-const DailyExceptionReport = ({ kind, departmentId, employeeId, search, from, to }) => {
+const DailyExceptionReport = ({ kind, branchId, departmentId, employeeId, search, from, to }) => {
   const cfg = CONFIG[kind];
   const [downloading, setDownloading] = useState(false);
-  const { data, loading, error } = useReport(cfg.path, { from, to, departmentId, employeeId });
+  const { data, loading, error } = useReport(cfg.path, { from, to, branchId, departmentId, employeeId });
 
   const term = search.trim().toLowerCase();
   const match = (r) => !term || [r.name, r.employeeCode].some((v) => String(v || '').toLowerCase().includes(term));
