@@ -1,8 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, Check, Clock, Calendar, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
+import useAuthStore from '../store/authStore';
+import { HodLabel, ApprovalChainInfo } from '../components/HodInfo';
+import { api } from '../lib/api';
+import SearchableEmployeeSelect from '../components/SearchableEmployeeSelect';
+import NormalLeaveBalance from '../components/NormalLeaveBalance';
 
 const LeaveManagement = () => {
+  const { user, isAdmin, isHR, isHOD } = useAuthStore();
+  const userRoles = user?.roles ?? (user?.role ? [user.role] : []);
+  const userIsHOD = isHOD || userRoles.some(r => r.toLowerCase() === 'hod');
   const [searchTerm, setSearchTerm] = useState('');
   const [pendingLeaves, setPendingLeaves] = useState([]);
   const [approvedLeaves, setApprovedLeaves] = useState([]);
@@ -24,6 +32,8 @@ const LeaveManagement = () => {
   // New state for leave request modal
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // False when the logged-in user is not allowed to raise for the selected employee (see ApprovalChainInfo)
+  const [canRaise, setCanRaise] = useState(true);
   const [employees, setEmployees] = useState([]);
   const [hods, setHods] = useState([]);
   const [leaveTypes, setLeaveTypes] = useState([]);
@@ -41,7 +51,24 @@ const LeaveManagement = () => {
     reason: ''
   });
 
-  const API_URL = import.meta.env.VITE_API_URL || "/api/v1";
+  useEffect(() => {
+    if (employees.length > 0 && user && !isAdmin) {
+      const selfEmp = employees.find(emp => emp.id === user.employeeId);
+      if (selfEmp) {
+        setFormData(prev => ({
+          ...prev,
+          employeeName: selfEmp.name,
+          employeeId: selfEmp.id,
+          employeeCode: selfEmp.employeeCode,
+          department: selfEmp.department,
+          departmentId: selfEmp.departmentId,
+          hodName: selfEmp.hodName,
+          hodCode: selfEmp.hodCode
+        }));
+      }
+    }
+  }, [employees, user, isAdmin, isHR, showModal]);
+
   const isFirstRun = useRef(true);
 
   const handleCheckboxChange = (leaveId, rowData) => {
@@ -79,11 +106,34 @@ const LeaveManagement = () => {
     }));
   };
 
+  // Employees this user is the assigned admin of (admin & HOD sheet); the server sends their
+  // basic details and assigned HOD (an Employee login cannot list other employees otherwise)
+  const [approvalScope, setApprovalScope] = useState({ adminOf: [], hodOf: [], employees: [] });
+  useEffect(() => {
+    api.get('/leaves/approval-scope')
+      .then((r) => { if (r.success && r.data) setApprovalScope({ adminOf: [], hodOf: [], employees: [], ...r.data }); })
+      .catch(() => {});
+  }, []);
+  const isAssignedAdmin = approvalScope.adminOf.length > 0;
+  // Who can be picked in "New Leave Request": yourself, employees you are the assigned admin of,
+  // and (Admin login) employees of the departments you head
+  const canPickEmployee = isAdmin || isAssignedAdmin;
+  const headedDepts = user?.headedDepartments || [];
+  const requestableEmployees = (() => {
+    if (!canPickEmployee) return employees;
+    const mapped = approvalScope.employees || [];
+    const mappedIds = new Set(mapped.map(e => Number(e.id)));
+    const others = employees.filter(e =>
+      !mappedIds.has(Number(e.id)) && (
+        Number(e.id) === Number(user?.employeeId) ||
+        (isAdmin && headedDepts.some(h => String(h.id) === String(e.departmentId) || h.name === e.department))));
+    return [...others, ...mapped];
+  })();
+
   // Fetch employees from backend
   const fetchEmployees = async () => {
     try {
-      const response = await fetch(`${API_URL}/employees/active?all=true`);
-      const result = await response.json();
+      const result = await api.get('/employees/active?all=true');
 
       if (result.success) {
         setEmployees(result.data.map(emp => ({
@@ -92,7 +142,8 @@ const LeaveManagement = () => {
           name: emp.name_as_per_aadhar,
           department: emp.department?.department_name || '',
           departmentId: emp.department_id || '',
-          hodName: emp.department?.hod_name || ''
+          hodName: emp.department?.hod_name || '',
+          hodCode: emp.department?.hod_code || ''
         })));
       }
     } catch (error) {
@@ -103,8 +154,7 @@ const LeaveManagement = () => {
   // Fetch HODs from backend
   const fetchHods = async () => {
     try {
-      const response = await fetch(`${API_URL}/leaves/hods`);
-      const result = await response.json();
+      const result = await api.get('/leaves/hods');
       if (result.success) {
         setHods(result.data);
       }
@@ -116,8 +166,7 @@ const LeaveManagement = () => {
   // Fetch leave types from backend
   const fetchLeaveTypes = async () => {
     try {
-      const response = await fetch(`${API_URL}/leaves/policies`);
-      const result = await response.json();
+      const result = await api.get('/leaves/policies');
       if (result.success) {
         setLeaveTypes(result.data);
       }
@@ -128,8 +177,11 @@ const LeaveManagement = () => {
 
 
   // Handle employee selection
-  const handleEmployeeChange = (selectedName) => {
-    const selectedEmployee = employees.find(emp => emp.name === selectedName);
+  // Pick by id when given (names are not unique), else by name
+  const handleEmployeeChange = (selectedName, selectedId) => {
+    const selectedEmployee = selectedId != null
+      ? requestableEmployees.find(emp => Number(emp.id) === Number(selectedId))
+      : employees.find(emp => emp.name === selectedName);
     setFormData(prev => ({
       ...prev,
       employeeName: selectedName,
@@ -137,7 +189,8 @@ const LeaveManagement = () => {
       employeeCode: selectedEmployee ? selectedEmployee.employeeCode : '',
       department: selectedEmployee ? selectedEmployee.department : '',
       departmentId: selectedEmployee ? selectedEmployee.departmentId : '',
-      hodName: selectedEmployee ? selectedEmployee.hodName : ''
+      hodName: selectedEmployee ? selectedEmployee.hodName : '',
+      hodCode: selectedEmployee ? selectedEmployee.hodCode : ''
     }));
   };
 
@@ -152,7 +205,8 @@ const LeaveManagement = () => {
       setFormData(prev => ({
         ...prev,
         leaveType: value,
-        leaveCode: selectedPolicy ? selectedPolicy.leaveCode : ''
+        // Normal Leave has no policy row; it is deducted from the employee's Normal Leave balance
+        leaveCode: selectedPolicy ? selectedPolicy.leaveCode : (value === 'Normal Leave' ? 'NL' : '')
       }));
     } else if (name === 'fromDate') {
       setFormData(prev => {
@@ -227,29 +281,23 @@ const LeaveManagement = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!formData.employeeName || !formData.leaveType || !formData.fromDate || !formData.toDate || !formData.reason || !formData.hodName) {
+    if (!formData.employeeName || !formData.leaveType || !formData.fromDate || !formData.toDate || !formData.reason) {
       toast.error('Please fill all required fields');
       return;
     }
 
     try {
       setSubmitting(true);
-      const response = await fetch(`${API_URL}/leaves`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          employeeId: formData.employeeId,
-          employeeName: formData.employeeName,
-          startDate: formData.fromDate,
-          endDate: formData.toDate,
-          remark: formData.reason,
-          leaveCode: formData.leaveCode,
-          hodName: formData.hodName,
-          departmentId: formData.departmentId
-        }),
+      const result = await api.post('/leaves', {
+        employeeId: formData.employeeId,
+        employeeName: formData.employeeName,
+        startDate: formData.fromDate,
+        endDate: formData.toDate,
+        remark: formData.reason,
+        leaveCode: formData.leaveCode,
+        hodName: userIsHOD ? 'N/A' : (formData.hodName || 'N/A'),
+        departmentId: formData.departmentId
       });
-
-      const result = await response.json();
 
       if (result.success) {
         toast.success('Leave Request submitted successfully!');
@@ -273,7 +321,7 @@ const LeaveManagement = () => {
       }
     } catch (error) {
       console.error('Insert error:', error);
-      toast.error('Something went wrong!');
+      toast.error(error.message || 'Something went wrong!');
     } finally {
       setSubmitting(false);
     }
@@ -289,15 +337,10 @@ const LeaveManagement = () => {
       else if (action === 'approve_hr') status = 'Approved';
       else if (action === 'reject') status = 'Rejected';
 
-      const response = await fetch(`${API_URL}/leaves/${item.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status
-        }),
+      const result = await api.patch(`/leaves/${item.id}`, {
+        status
       });
 
-      const result = await response.json();
       if (result.success) {
         toast.success(`Leave ${status} for ${item.employeeName}`);
         fetchLeaveData(pagination.page);
@@ -321,8 +364,7 @@ const LeaveManagement = () => {
 
     try {
       const statusParam = activeTab === 'pending' ? 'Pending' : activeTab === 'approved' ? 'Approved' : 'Rejected';
-      const response = await fetch(`${API_URL}/leaves?status=${statusParam}&page=${page}&limit=${pagination.limit}&search=${encodeURIComponent(searchTerm)}`);
-      const result = await response.json();
+      const result = await api.get(`/leaves?status=${statusParam}&page=${page}&limit=${pagination.limit}&search=${encodeURIComponent(searchTerm)}`);
 
       if (!result.success) {
         throw new Error(result.message || 'Failed to fetch leave data');
@@ -341,6 +383,7 @@ const LeaveManagement = () => {
         status: leave.status,
         leaveType: leave.leaveType,
         hodName: leave.hodName,
+        hodCode: leave.hodCode,
         department: leave.department
       }));
 
@@ -372,10 +415,15 @@ const LeaveManagement = () => {
 
   useEffect(() => {
     fetchLeaveData(1);
-    fetchEmployees();
-    fetchHods();
-    fetchLeaveTypes();
   }, [activeTab]);
+
+  useEffect(() => {
+    if (showModal) {
+      if (employees.length === 0) fetchEmployees();
+      if (hods.length === 0) fetchHods();
+      if (leaveTypes.length === 0) fetchLeaveTypes();
+    }
+  }, [showModal]);
 
   const formatDate = (dateString) => {
     if (!dateString) return '-';
@@ -455,40 +503,62 @@ const LeaveManagement = () => {
                 }`}>
                   {item.status}
                 </span>
+                {item.status === 'Pending HOD' && <HodLabel hodName={item.hodName} hodCode={item.hodCode} />}
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                 <div className="flex space-x-2">
                   {item.status === 'Pending HOD' && (
-                    <button
-                      onClick={() => handleLeaveAction(item, 'approve_hod')}
-                      disabled={loading}
-                      className={`px-3 py-1.5 text-xs text-white bg-amber-600 rounded-md hover:bg-amber-700 min-h-[36px] flex items-center justify-center ${loading ? 'opacity-75 cursor-not-allowed' : ''}`}
-                    >
-                      {loading && actionInProgress?.id === item.id && actionInProgress?.action === 'approve_hod' ? (
-                        <span>Approving...</span>
-                      ) : 'Approve HOD'}
-                    </button>
+                    // Server says whether this user is the HOD who approves this request (assigned or department HOD)
+                    typeof item.canHodAct === 'boolean'
+                      ? item.canHodAct
+                      : (user?.roles?.some(r => r.toLowerCase() === 'hod') || user?.role === 'hod')
+                  ) && (
+                    <>
+                      <button
+                        onClick={() => handleLeaveAction(item, 'approve_hod')}
+                        disabled={loading}
+                        className={`px-3 py-1.5 text-xs text-white bg-amber-600 rounded-md hover:bg-amber-700 min-h-[36px] flex items-center justify-center ${loading ? 'opacity-75 cursor-not-allowed' : ''}`}
+                      >
+                        {loading && actionInProgress?.id === item.id && actionInProgress?.action === 'approve_hod' ? (
+                          <span>Approving...</span>
+                        ) : 'Approve HOD'}
+                      </button>
+                      <button
+                        onClick={() => handleLeaveAction(item, 'reject')}
+                        disabled={loading}
+                        className={`px-3 py-1.5 text-xs text-white bg-red-600 rounded-md hover:bg-red-700 min-h-[36px] flex items-center justify-center ${loading ? 'opacity-75 cursor-not-allowed' : ''}`}
+                      >
+                        {loading && actionInProgress?.id === item.id && actionInProgress?.action === 'reject' ? (
+                          <span>Rejecting...</span>
+                        ) : 'Reject'}
+                      </button>
+                    </>
                   )}
                   {item.status === 'Pending HR' && (
-                    <button
-                      onClick={() => handleLeaveAction(item, 'approve_hr')}
-                      disabled={loading}
-                      className={`px-3 py-1.5 text-xs text-white bg-green-600 rounded-md hover:bg-green-700 min-h-[36px] flex items-center justify-center ${loading ? 'opacity-75 cursor-not-allowed' : ''}`}
-                    >
-                      {loading && actionInProgress?.id === item.id && actionInProgress?.action === 'approve_hr' ? (
-                        <span>Approving...</span>
-                      ) : 'Approve HR'}
-                    </button>
+                    (user?.roles?.some(r => r.toLowerCase() === 'hr') || user?.roles?.some(r => r.toLowerCase() === 'admin'))
+                    || (user?.role === 'hr' || user?.role === 'admin')
+                  ) && (
+                    <>
+                      <button
+                        onClick={() => handleLeaveAction(item, 'approve_hr')}
+                        disabled={loading}
+                        className={`px-3 py-1.5 text-xs text-white bg-green-600 rounded-md hover:bg-green-700 min-h-[36px] flex items-center justify-center ${loading ? 'opacity-75 cursor-not-allowed' : ''}`}
+                      >
+                        {loading && actionInProgress?.id === item.id && actionInProgress?.action === 'approve_hr' ? (
+                          <span>Approving...</span>
+                        ) : 'Approve HR'}
+                      </button>
+                      <button
+                        onClick={() => handleLeaveAction(item, 'reject')}
+                        disabled={loading}
+                        className={`px-3 py-1.5 text-xs text-white bg-red-600 rounded-md hover:bg-red-700 min-h-[36px] flex items-center justify-center ${loading ? 'opacity-75 cursor-not-allowed' : ''}`}
+                      >
+                        {loading && actionInProgress?.id === item.id && actionInProgress?.action === 'reject' ? (
+                          <span>Rejecting...</span>
+                        ) : 'Reject'}
+                      </button>
+                    </>
                   )}
-                  <button
-                    onClick={() => handleLeaveAction(item, 'reject')}
-                    disabled={loading}
-                    className={`px-3 py-1.5 text-xs text-white bg-red-600 rounded-md hover:bg-red-700 min-h-[36px] flex items-center justify-center ${loading ? 'opacity-75 cursor-not-allowed' : ''}`}
-                  >
-                    {loading && actionInProgress?.id === item.id && actionInProgress?.action === 'reject' ? (
-                      <span>Rejecting...</span>
-                    ) : 'Reject'}
-                  </button>
                 </div>
               </td>
             </tr>
@@ -791,18 +861,23 @@ const LeaveManagement = () => {
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Employee Name *</label>
-                <select
-                  name="employeeName"
-                  value={formData.employeeName}
-                  onChange={handleInputChange}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  required
-                >
-                  <option value="">Select Employee</option>
-                  {employees.map(employee => (
-                    <option key={employee.id} value={employee.name}>{employee.name}</option>
-                  ))}
-                </select>
+                {!canPickEmployee ? (
+                  <input
+                    type="text"
+                    name="employeeName"
+                    value={formData.employeeName}
+                    className="w-full border border-gray-300 rounded-md px-3 py-2 bg-gray-100 focus:outline-none"
+                    readOnly
+                  />
+                ) : (
+                  <SearchableEmployeeSelect
+                    employees={requestableEmployees.map(e => ({ ...e, employee_id: e.id, employee_code: e.employeeCode }))}
+                    selectedEmployeeId={formData.employeeId}
+                    onSelect={(emp) => emp && handleEmployeeChange(emp.name, emp.id ?? emp.employee_id)}
+                    searchBy="both"
+                    placeholder="Search by employee code or name..."
+                  />
+                )}
               </div>
 
               <div>
@@ -827,24 +902,9 @@ const LeaveManagement = () => {
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">HOD Name *</label>
-                <select
-                  name="hodName"
-                  value={formData.hodName}
-                  onChange={handleInputChange}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  required
-                >
-                  <option value="">Select HOD</option>
-                  {hods.map(hod => (
-                    <option key={hod.id} value={hod.name}>{hod.name}</option>
-                  ))}
-                  <option value="Dharam">Dharam</option>
-                  <option value="Pratap">Pratap</option>
-                  <option value="Aubhav">Aubhav</option>
-                </select>
-              </div>
+              {formData.employeeId && (
+                <ApprovalChainInfo employeeId={formData.employeeId} onCanRaise={setCanRaise} />
+              )}
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Leave Type *</label>
@@ -859,6 +919,9 @@ const LeaveManagement = () => {
                   {leaveTypes.map((type, idx) => (
                     <option key={idx} value={type.leaveName}>{type.leaveName}</option>
                   ))}
+                  {leaveTypes.length > 0 && !leaveTypes.some(t => t.leaveCode === 'NL') && (
+                    <option value="Normal Leave">Normal Leave</option>
+                  )}
                   {leaveTypes.length === 0 && (
                     <>
                       <option value="Normal Leave">Normal Leave</option>
@@ -868,6 +931,9 @@ const LeaveManagement = () => {
                     </>
                   )}
                 </select>
+                {formData.leaveCode === 'NL' && formData.employeeId && (
+                  <NormalLeaveBalance employeeId={formData.employeeId} year={(formData.fromDate ? new Date(formData.fromDate).getFullYear() : undefined)} requestedDays={(formData.fromDate && formData.toDate ? Math.round((new Date(formData.toDate) - new Date(formData.fromDate)) / 86400000) + 1 : 0)} />
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -927,9 +993,10 @@ const LeaveManagement = () => {
                 </button>
                 <button
                   type="submit"
-                  className={`px-4 py-2 text-white bg-indigo-600 rounded-md hover:bg-indigo-700 min-h-[42px] flex items-center justify-center ${submitting ? 'opacity-75 cursor-not-allowed' : ''
+                  className={`px-4 py-2 text-white bg-indigo-600 rounded-md hover:bg-indigo-700 min-h-[42px] flex items-center justify-center ${submitting || !canRaise ? 'opacity-75 cursor-not-allowed' : ''
                     }`}
-                  disabled={submitting}
+                  disabled={submitting || !canRaise}
+                  title={!canRaise ? "You are not this employee's admin" : undefined}
                 >
                   {submitting ? (
                     <div className="flex items-center">
