@@ -672,9 +672,9 @@ const OvertimeManagement = () => {
 
       {/* Apply Overtime Modal */}
       {showApplyModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden border border-gray-100 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden flex flex-col max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] border border-gray-100 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50 shrink-0">
               <div className="flex items-center gap-2">
                 <Clock className="w-5 h-5 text-indigo-600" />
                 <h3 className="text-base font-bold text-gray-900">New Overtime Request</h3>
@@ -687,7 +687,8 @@ const OvertimeManagement = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+              <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
               {(isAdmin || scopeEmployees.length > 0) && (
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">Employee *</label>
@@ -776,8 +777,10 @@ const OvertimeManagement = () => {
                 />
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
+              </div>
+
+              {/* Buttons stay visible below the scrolling fields */}
+              <div className="shrink-0 px-4 sm:px-6 py-3 bg-white flex flex-wrap items-center justify-end gap-3 border-t border-gray-100">
                 <button
                   type="button"
                   onClick={() => setShowApplyModal(false)}
@@ -803,9 +806,9 @@ const OvertimeManagement = () => {
 
       {/* HR Edit Modal */}
       {editForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden border border-gray-100">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden flex flex-col max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] border border-gray-100">
+            <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50 shrink-0">
               <div className="flex items-center gap-2">
                 <Pencil className="w-5 h-5 text-indigo-600" />
                 <h3 className="text-base font-bold text-gray-900">Edit Overtime — {editForm.ref}</h3>
@@ -818,7 +821,8 @@ const OvertimeManagement = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSaveEdit} className="p-6 space-y-4">
+            <form onSubmit={handleSaveEdit} className="flex flex-col flex-1 min-h-0">
+              <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
               <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 text-xs">
                 <span className="text-gray-500 block">Employee:</span>
                 <span className="font-semibold text-gray-900">{editForm.employeeName || "—"}</span>
@@ -883,7 +887,10 @@ const OvertimeManagement = () => {
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
+              </div>
+
+              {/* Buttons stay visible below the scrolling fields */}
+              <div className="shrink-0 px-4 sm:px-6 py-3 bg-white flex flex-wrap items-center justify-end gap-3 border-t border-gray-100">
                 <button
                   type="button"
                   onClick={() => setEditForm(null)}
@@ -908,9 +915,9 @@ const OvertimeManagement = () => {
 
       {/* Approval Confirmation Modal */}
       {approvalModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-gray-100">
-            <div className="p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden flex flex-col max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] border border-gray-100">
+            <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
               <div className="flex items-center gap-3">
                 {approvalModal.action === "APPROVE" ? (
                   <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -969,9 +976,9 @@ const OvertimeManagement = () => {
 
       {/* Details View Modal */}
       {showDetailsModal && selectedRequest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden border border-gray-100">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden flex flex-col max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] border border-gray-100">
+            <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-gray-100 bg-gray-50 shrink-0">
               <div className="flex items-center gap-2">
                 <Clock className="w-5 h-5 text-indigo-600" />
                 <h3 className="text-base font-bold text-gray-900">Overtime Request Details</h3>
@@ -984,7 +991,7 @@ const OvertimeManagement = () => {
               </button>
             </div>
 
-            <div className="p-6 space-y-4 text-xs">
+            <div className="p-4 sm:p-6 space-y-4 text-xs overflow-y-auto flex-1 min-h-0">
               <div className="grid grid-cols-2 gap-3 p-3 bg-gray-50 rounded-xl border border-gray-200">
                 <div>
                   <span className="text-gray-500 block">Reference No:</span>
