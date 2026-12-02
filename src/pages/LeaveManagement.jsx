@@ -451,8 +451,9 @@ const LeaveManagement = () => {
 
   const renderPendingLeavesTable = () => (
     <table className="min-w-full divide-y divide-white">
-      <thead className="bg-gray-100">
+      <thead className="bg-gray-100 sticky top-0 z-20">
         <tr>
+          <th className="sticky left-0 z-20 bg-gray-100 px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider shadow-[1px_0_0_#e5e7eb]">Actions</th>
           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee Code</th>
           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">From</th>
@@ -461,13 +462,13 @@ const LeaveManagement = () => {
           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reason</th>
           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Leave Type</th>
           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-white">
         {tableLoading ? (
           Array.from({ length: 5 }).map((_, i) => (
             <tr key={i} className="animate-pulse">
+              <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-48"></div></td>
               <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-24"></div></td>
               <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-24"></div></td>
               <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-16"></div></td>
@@ -476,37 +477,14 @@ const LeaveManagement = () => {
               <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-36"></div></td>
               <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-20"></div></td>
               <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-20"></div></td>
-              <td className="px-6 py-4"><div className="h-4 bg-gray-200 rounded w-48"></div></td>
             </tr>
           ))
         ) : filteredPendingLeaves.length > 0 ? (
           filteredPendingLeaves.map((item, index) => (
-            <tr key={index} className="hover:bg-white">
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.employeeCode}</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.employeeName}</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                {formatDate(item.startDate)}
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                {formatDate(item.endDate)}
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                {item.days}
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.remark}</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.leaveType}</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-                  item.status === 'Pending HOD'
-                    ? 'bg-amber-50 text-amber-700 border-amber-200'
-                    : 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                }`}>
-                  {item.status}
-                </span>
-                {item.status === 'Pending HOD' && <HodLabel hodName={item.hodName} hodCode={item.hodCode} />}
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                <div className="flex space-x-2">
+            <tr key={index} className="group hover:bg-gray-50">
+              <td className="sticky left-0 z-10 bg-white group-hover:bg-gray-50 px-4 py-3 whitespace-nowrap text-sm text-gray-500 shadow-[1px_0_0_#e5e7eb]">
+                {/* Shows a dash when this user has nothing to do on the row */}
+                <div className="flex gap-2 empty:before:content-['—'] empty:before:text-gray-300">
                   {item.status === 'Pending HOD' && (
                     // Server says whether this user is the HOD who approves this request (assigned or department HOD)
                     typeof item.canHodAct === 'boolean'
@@ -561,6 +539,29 @@ const LeaveManagement = () => {
                   )}
                 </div>
               </td>
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.employeeCode}</td>
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.employeeName}</td>
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {formatDate(item.startDate)}
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {formatDate(item.endDate)}
+              </td>
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                {item.days}
+              </td>
+              <td className="px-6 py-4 text-sm text-gray-500 min-w-[180px] max-w-xs whitespace-normal break-words">{item.remark}</td>
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.leaveType}</td>
+              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                  item.status === 'Pending HOD'
+                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                    : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                }`}>
+                  {item.status}
+                </span>
+                {item.status === 'Pending HOD' && <HodLabel hodName={item.hodName} hodCode={item.hodCode} />}
+              </td>
             </tr>
           ))
         ) : (
@@ -576,7 +577,7 @@ const LeaveManagement = () => {
 
   const renderApprovedLeavesTable = () => (
     <table className="min-w-full divide-y divide-white">
-      <thead className="bg-gray-100">
+      <thead className="bg-gray-100 sticky top-0 z-20">
         <tr>
           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee Code</th>
           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
@@ -612,7 +613,7 @@ const LeaveManagement = () => {
                 {formatDate(item.endDate)}
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.days}</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.remark}</td>
+              <td className="px-6 py-4 text-sm text-gray-500 min-w-[180px] max-w-xs whitespace-normal break-words">{item.remark}</td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.leaveType}</td>
             </tr>
           ))
@@ -629,7 +630,7 @@ const LeaveManagement = () => {
 
   const renderRejectedLeavesTable = () => (
     <table className="min-w-full divide-y divide-white">
-      <thead className="bg-gray-100">
+      <thead className="bg-gray-100 sticky top-0 z-20">
         <tr>
           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee Code</th>
           <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
@@ -665,7 +666,7 @@ const LeaveManagement = () => {
                 {formatDate(item.endDate)}
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.days}</td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.remark}</td>
+              <td className="px-6 py-4 text-sm text-gray-500 min-w-[180px] max-w-xs whitespace-normal break-words">{item.remark}</td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{item.leaveType}</td>
             </tr>
           ))
@@ -722,10 +723,10 @@ const LeaveManagement = () => {
 
       <div className="bg-white rounded-lg shadow">
         <div className="border-b border-gray-200">
-          <nav className="flex -mb-px">
+          <nav className="flex -mb-px overflow-x-auto">
             <button
               onClick={() => setActiveTab('pending')}
-              className={`py-4 px-6 text-center border-b-2 font-medium text-sm ${activeTab === 'pending'
+              className={`py-3 px-4 sm:py-4 sm:px-6 whitespace-nowrap text-center border-b-2 font-medium text-sm ${activeTab === 'pending'
                 ? 'border-indigo-500 text-indigo-600'
                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                 }`}
@@ -734,7 +735,7 @@ const LeaveManagement = () => {
             </button>
             <button
               onClick={() => setActiveTab('approved')}
-              className={`py-4 px-6 text-center border-b-2 font-medium text-sm ${activeTab === 'approved'
+              className={`py-3 px-4 sm:py-4 sm:px-6 whitespace-nowrap text-center border-b-2 font-medium text-sm ${activeTab === 'approved'
                 ? 'border-indigo-500 text-indigo-600'
                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                 }`}
@@ -743,7 +744,7 @@ const LeaveManagement = () => {
             </button>
             <button
               onClick={() => setActiveTab('rejected')}
-              className={`py-4 px-6 text-center border-b-2 font-medium text-sm ${activeTab === 'rejected'
+              className={`py-3 px-4 sm:py-4 sm:px-6 whitespace-nowrap text-center border-b-2 font-medium text-sm ${activeTab === 'rejected'
                 ? 'border-indigo-500 text-indigo-600'
                 : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                 }`}
@@ -753,8 +754,9 @@ const LeaveManagement = () => {
           </nav>
         </div>
 
-        <div className="p-6">
-          <div className="overflow-x-auto">
+        <div className="p-3 sm:p-6">
+          {/* Scrolls inside the box (both ways) so the side-scroll bar stays on screen */}
+          <div className="overflow-auto max-h-[calc(100dvh-15rem)] min-h-[16rem] rounded-md border border-gray-100">
             {error ? (
               <div className="px-6 py-12 text-center">
                 <p className="text-red-500">Error: {error}</p>
