@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-hot-toast';
-import { Search, Edit2, Trash2, X, GitBranch, Users, UserCheck, AlertCircle, ChevronDown, ChevronUp, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Search, Edit2, Trash2, X, GitBranch, Users, UserCheck, AlertCircle, ChevronDown, ChevronUp, ArrowRight, ShieldCheck, UserPlus, RefreshCw } from 'lucide-react';
 import api from '../lib/api';
 import SearchableEmployeeSelect from './SearchableEmployeeSelect';
 
@@ -29,6 +29,8 @@ const ApproverMappingPanel = () => {
   const [open, setOpen] = useState(new Set());
   const [editing, setEditing] = useState(null); // { employeeIds, hodId, admins, title }
   const [saving, setSaving] = useState(false);
+  // Add / replace people in one team: { mode: 'add' | 'replace', team, old?, picked: [] }
+  const [member, setMember] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -67,6 +69,19 @@ const ApproverMappingPanel = () => {
       .sort((a, b) => b.employees.length - a.employees.length);
   }, [rows]);
   const unassigned = useMemo(() => rows.filter((r) => !r.mapped), [rows]);
+  const rowById = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows]);
+  // Active employees in the shape the employee picker expects
+  const pickable = useMemo(
+    () => rows.map((r) => ({ employee_id: r.id, name_as_per_aadhar: r.name, employee_code: r.code, department: r.department || '' })),
+    [rows]
+  );
+  // Where an employee is today (shown before moving them into a team)
+  const whereNow = (id) => {
+    const r = rowById.get(id);
+    if (!r || !r.mapped) return 'Not in any team now';
+    const admins = (r.admins || []).map((a) => a.name).join(', ');
+    return `Now: HOD ${r.hod_name || '—'}${admins ? ` · Admin ${admins}` : ''}`;
+  };
 
   // Search: matches the team's admins/HOD (whole team shown) or individual employees/departments (only those shown)
   const q = search.trim().toLowerCase();
@@ -95,6 +110,9 @@ const ApproverMappingPanel = () => {
   const save = async () => {
     if (!editing.hodId) return toast.error('Select the HOD');
     if (editing.admins.length === 0) return toast.error('Add at least one admin');
+    if (editing.employeeIds.length > 1 && !window.confirm(
+      `This will change the admin and HOD of ALL ${editing.employeeIds.length} employees in this team. Continue?`
+    )) return;
     setSaving(true);
     try {
       const r = await api.put('/leaves/approvers', {
@@ -104,6 +122,39 @@ const ApproverMappingPanel = () => {
       });
       toast.success(r.message || 'Saved');
       setEditing(null);
+      load();
+    } catch (e) {
+      toast.error(e.message || 'Save failed');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveMember = async () => {
+    const { mode, team, old, picked } = member;
+    if (picked.length === 0) return toast.error(mode === 'replace' ? 'Select the new employee' : 'Select at least one employee');
+    const moving = picked.filter((p) => rowById.get(p.id)?.mapped);
+    if (moving.length && !window.confirm(
+      `${moving.map((p) => p.name).join(', ')} ${moving.length > 1 ? 'are' : 'is'} already in another team and will be moved to this team. Continue?`
+    )) return;
+    setSaving(true);
+    try {
+      await api.put('/leaves/approvers', {
+        employeeIds: picked.map((p) => p.id),
+        hodId: team.hod.id,
+        adminIds: team.admins.map((a) => a.id),
+      });
+      if (mode === 'replace') {
+        try {
+          await api.delete(`/leaves/approvers/${old.id}`);
+        } catch (e) {
+          toast.error(`${picked[0].name} was added, but ${old.name} could not be removed: ${e.message || 'error'}`);
+        }
+        toast.success(`${old.name} replaced by ${picked[0].name}`);
+      } else {
+        toast.success(`${picked.length} employee(s) added to the team`);
+      }
+      setMember(null);
       load();
     } catch (e) {
       toast.error(e.message || 'Save failed');
@@ -142,12 +193,22 @@ const ApproverMappingPanel = () => {
               </td>
               <td className="px-4 py-2 text-gray-600">{e.department || '—'}</td>
               <td className="px-4 py-2 text-right whitespace-nowrap">
-                <button
-                  onClick={() => openEdit([e.id], team, `Change admin & HOD for ${e.name}`)}
-                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 rounded-lg"
-                >
-                  <Edit2 size={12} /> {team ? 'Change' : 'Assign'}
-                </button>
+                {team ? (
+                  <button
+                    onClick={() => setMember({ mode: 'replace', team, old: e, picked: [] })}
+                    title="Put another employee in this place"
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 rounded-lg"
+                  >
+                    <RefreshCw size={12} /> Change
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => openEdit([e.id], null, `Assign admin & HOD for ${e.name}`)}
+                    className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 rounded-lg"
+                  >
+                    <Edit2 size={12} /> Assign
+                  </button>
+                )}
                 {team && (
                   <button onClick={() => remove(e)} title="Remove from team (use department HOD)"
                     className="ml-1 inline-flex items-center p-1 text-red-600 hover:bg-red-50 rounded-lg">
@@ -218,7 +279,7 @@ const ApproverMappingPanel = () => {
                     ))}
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <div className="text-right mr-2">
                     <div className="text-2xl font-bold text-gray-900 leading-none">{filteredCount ? `${t.shown.length}/` : ''}{t.employees.length}</div>
                     <div className="text-[11px] text-gray-500 font-semibold uppercase">employees</div>
@@ -226,6 +287,11 @@ const ApproverMappingPanel = () => {
                   <button onClick={() => toggleOpen(t.key)}
                     className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-gray-700 border border-gray-200 rounded-xl hover:bg-gray-50">
                     {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />} {expanded ? 'Hide' : 'Show'} employees
+                  </button>
+                  <button
+                    onClick={() => setMember({ mode: 'add', team: t, picked: [] })}
+                    className="inline-flex items-center gap-1 px-3 py-2 text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-xl hover:bg-indigo-100">
+                    <UserPlus size={13} /> Add employee
                   </button>
                   <button
                     onClick={() => openEdit(t.employees.map((e) => e.id), t, `Edit team (${t.employees.length} employees)`)}
@@ -311,6 +377,89 @@ const ApproverMappingPanel = () => {
                 className="px-4 py-2 text-sm font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 disabled:opacity-60">
                 {saving ? 'Saving…' : 'Save'}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add employees to a team / replace one employee with another */}
+      {member && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-2 sm:p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg flex flex-col max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]">
+            <div className="flex items-center justify-between p-5 border-b border-gray-200 shrink-0">
+              <h3 className="text-lg font-bold text-gray-900">
+                {member.mode === 'replace' ? `Replace ${member.old.name}` : 'Add employee to team'}
+              </h3>
+              <button onClick={() => setMember(null)} className="text-gray-400 hover:text-gray-700" aria-label="Close"><X size={20} /></button>
+            </div>
+            <div className="p-5 space-y-4 overflow-y-auto">
+              <div className="text-xs bg-gray-50 border border-gray-200 rounded-xl p-3 flex flex-wrap items-center gap-1.5">
+                <span className="font-bold text-gray-500 uppercase">Team</span>
+                {member.team.admins.map((a) => <Person key={a.id} p={a} />)}
+                <ArrowRight size={12} className="text-gray-400" />
+                <Person p={member.team.hod} tone="hod" />
+              </div>
+
+              {member.mode === 'replace' && (
+                <p className="text-xs text-gray-600">
+                  The new employee gets this team's admin and HOD. <b>{member.old.name} ({member.old.code})</b> is removed from this team
+                  and will use the department HOD until you add them to another team.
+                </p>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wide mb-1.5">
+                  {member.mode === 'replace' ? 'New employee' : 'Employees to add'}
+                </label>
+                {member.picked.length > 0 && (
+                  <div className="space-y-1.5 mb-2">
+                    {member.picked.map((p) => (
+                      <div key={p.id} className="flex items-start justify-between gap-2 px-3 py-2 rounded-xl bg-indigo-50 border border-indigo-100">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-indigo-800">{p.name} <span className="font-mono text-xs">{p.code}</span></div>
+                          <div className={`text-[11px] ${rowById.get(p.id)?.mapped ? 'text-amber-700' : 'text-gray-500'}`}>{whereNow(p.id)}</div>
+                        </div>
+                        <button onClick={() => setMember((m) => ({ ...m, picked: m.picked.filter((x) => x.id !== p.id) }))}
+                          className="text-indigo-400 hover:text-red-600 shrink-0" aria-label={`Remove ${p.name}`}><X size={14} /></button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {(member.mode === 'add' || member.picked.length === 0) && (
+                  <SearchableEmployeeSelect
+                    key={member.picked.length}
+                    employees={pickable.filter((e) => {
+                      if (member.picked.some((p) => p.id === e.employee_id)) return false;
+                      if (member.mode === 'replace' && e.employee_id === member.old.id) return false;
+                      // Already in this same team: nothing to add
+                      return !member.team.employees.some((x) => x.id === e.employee_id);
+                    })}
+                    selectedEmployeeId=""
+                    onSelect={(emp) => emp && setMember((m) => ({
+                      ...m,
+                      picked: [...m.picked, { id: emp.employee_id, name: emp.name_as_per_aadhar, code: emp.employee_code }],
+                    }))}
+                    placeholder="Search name or code..."
+                    searchBy="both"
+                  />
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap justify-between items-center gap-2 p-5 border-t border-gray-200 bg-gray-50/50 rounded-b-2xl shrink-0">
+              {member.mode === 'replace' ? (
+                <button
+                  onClick={() => { const { team, old } = member; setMember(null); openEdit([old.id], team, `Change admin & HOD for ${old.name}`); }}
+                  className="text-xs font-semibold text-gray-500 hover:text-indigo-700 underline">
+                  Change {member.old.name}'s admin/HOD instead
+                </button>
+              ) : <span />}
+              <div className="flex gap-2">
+                <button onClick={() => setMember(null)} className="px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 rounded-xl">Cancel</button>
+                <button onClick={saveMember} disabled={saving || member.picked.length === 0}
+                  className="px-4 py-2 text-sm font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 disabled:opacity-60">
+                  {saving ? 'Saving…' : member.mode === 'replace' ? 'Replace' : `Add${member.picked.length ? ` ${member.picked.length}` : ''}`}
+                </button>
+              </div>
             </div>
           </div>
         </div>
