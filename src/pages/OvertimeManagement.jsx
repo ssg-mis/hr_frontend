@@ -528,10 +528,11 @@ const OvertimeManagement = () => {
                   const isEmpHR = isHR || isAdmin;
                   const isOwnRequest = Number(req.employeeId) === Number(user?.employeeId) || req.biometricEmployeeCode === user?.biometricEmployeeCode;
                   // Server says whether this user is the HOD who approves this request (assigned or department HOD)
-                  const canHodApprove = typeof req.canHodAct === "boolean"
+                  // Admin has full access: approves/rejects both the HOD and the HR stage of any request
+                  const canHodApprove = (isAdmin && req.status === "Pending HOD") || (typeof req.canHodAct === "boolean"
                     ? req.canHodAct
-                    : isEmpHOD && req.status === "Pending HOD" && !isOwnRequest;
-                  const canHrApprove = isEmpHR && req.status === "Pending HR" && !isOwnRequest;
+                    : isEmpHOD && req.status === "Pending HOD" && !isOwnRequest);
+                  const canHrApprove = isEmpHR && req.status === "Pending HR" && (isAdmin || !isOwnRequest);
                   const canHrEdit = isEmpHR && (isAdmin || !isOwnRequest);
                   const punchInText = formatPunch(req.punchIn, req.workDate);
                   const punchOutText = formatPunch(req.punchOut, req.workDate);

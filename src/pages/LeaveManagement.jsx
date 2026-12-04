@@ -486,10 +486,10 @@ const LeaveManagement = () => {
                 {/* Shows a dash when this user has nothing to do on the row */}
                 <div className="flex gap-2 empty:before:content-['—'] empty:before:text-gray-300">
                   {item.status === 'Pending HOD' && (
-                    // Server says whether this user is the HOD who approves this request (assigned or department HOD)
-                    typeof item.canHodAct === 'boolean'
+                    // Admin has full access at every stage; otherwise the server says whether this user is the HOD who approves it
+                    isAdmin || (typeof item.canHodAct === 'boolean'
                       ? item.canHodAct
-                      : (user?.roles?.some(r => r.toLowerCase() === 'hod') || user?.role === 'hod')
+                      : (user?.roles?.some(r => r.toLowerCase() === 'hod') || user?.role === 'hod'))
                   ) && (
                     <>
                       <button
