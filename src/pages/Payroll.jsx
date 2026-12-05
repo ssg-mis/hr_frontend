@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import adjustmentPayrollApi from "../features/adjustment-payroll/adjustmentPayroll.api";
-import { toAdjustmentRow, fromDbRow, prevMonthPeriod, carryForwardEdits, carriedAdvFrom, cascade, NUMERIC_FIELDS } from "../features/adjustment-payroll/adjustmentPayroll.utils";
+import { toAdjustmentRow, fromDbRow, prevMonthPeriod, carryForwardEdits, carriedAdvFrom, withAdvRate, proratedAdv, cascade, NUMERIC_FIELDS } from "../features/adjustment-payroll/adjustmentPayroll.utils";
 import {
   Search, Calendar, Clock, Download, Plus, Check, X, FileText,
   BarChart3, CreditCard, Calculator, Filter, Eye, Trash2, Save,
@@ -2257,14 +2257,18 @@ const Payroll = () => {
       const old = existing.get(row.employeeId);
       existing.delete(row.employeeId);
       if (old) {
-        const kept = { ...row, advDifference: old.advDifference, editedFields: old.editedFields };
+        const kept = { ...row, advDifference: old.advDifference, advRate: old.advRate ?? null, editedFields: old.editedFields };
+        if (old.advRate != null) kept.originalValues = { ...kept.originalValues, advRate: old.originalValues?.advRate ?? old.advRate, advDifference: old.originalValues?.advDifference ?? old.advDifference };
         for (const f of old.editedFields) if (f in old) kept[f] = old[f];
         // Edited rates must flow into earnings/deductions (payroll still has the old rate)
-        return cascade(kept, old.editedFields.filter((f) => NUMERIC_FIELDS.includes(f)));
+        const out = cascade(kept, old.editedFields.filter((f) => NUMERIC_FIELDS.includes(f)));
+        // Paid days may have changed in the re-saved payroll: ADV follows the monthly amount by days
+        if (out.advRate != null && !(out.editedFields || []).includes("advDifference")) out.advDifference = proratedAdv(out.advRate, out);
+        return out;
       }
       // Brand-new row: carry ADV (incl. last month's rate extra) and the edited UAN/IP, bank, remarks
-      const carried = prevAdv.get(row.employeeId) || 0;
-      const base = carried ? { ...row, advDifference: carried, originalValues: { ...row.originalValues, advDifference: carried } } : row;
+      // Monthly ADV carried from last month (0 if none); this month's ADV is prorated by paid days
+      const base = withAdvRate(row, prevAdv.get(row.employeeId) || 0);
       const prev = prevRows.get(row.employeeId);
       return prev ? carryForwardEdits(base, prev) : base;
     });

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal, Save, Search, AlertTriangle, RotateCcw, Undo2, Trash2, ArrowLeft, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
 import adjustmentPayrollApi from '../features/adjustment-payroll/adjustmentPayroll.api';
-import { applyEdit, revertCell, resetRow, fromDbRow, setAdjustedGross } from '../features/adjustment-payroll/adjustmentPayroll.utils';
+import { applyEdit, revertCell, resetRow, fromDbRow, setAdjustedGross, setAdvRate, monthlyAdvOf } from '../features/adjustment-payroll/adjustmentPayroll.utils';
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 const fmtMoney = (n) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -32,7 +32,9 @@ const COLUMNS = [
   { key: 'grossTotal', label: 'GROSS TOTAL', w: 'w-24', bold: true },
   // Payroll gross + ADV. Type the salary the employee should get (e.g. 7000): ADV becomes the difference.
   { key: 'adjGross', label: 'ADJ. GROSS (Payroll + ADV)', w: 'w-28', bold: true, tint: 'bg-indigo-50', adjGross: true,
-    compute: (r) => (Number(r.grossTotal) || 0) + (Number(r.advDifference) || 0) },
+    compute: (r) => (Number(r.grossTotal) || 0) + monthlyAdvOf(r) },
+  // Monthly ADV: carried to the next months. This month's ADV (under Deductions) = this x paid days / total days.
+  { key: 'advRate', label: 'ADV / MONTH', w: 'w-24', tint: 'bg-indigo-50', advRate: true, compute: (r) => monthlyAdvOf(r) },
   // Payroll shows washing allowance + OT amount together in this column; edits change the washing part.
   { key: 'compensation', label: 'WASHING ALL.', w: 'w-24', washing: true },
   { key: 'earnGross', label: 'EARN GROSS', w: 'w-24', bold: true, tint: 'bg-emerald-50' },
@@ -43,8 +45,12 @@ const COLUMNS = [
   // ADV = extra salary vs the original payroll (e.g. Excel net pay - payroll net pay).
   // Shown only: NOT part of Total Deduction / Net Pay (those stay as payroll). Any real EMI
   // recovery from payroll is shown as a small line under it.
-  { key: 'advDifference', label: 'ADV (extra)', w: 'w-24', group: 'ded', signTint: true,
-    subline: (r) => (Number(r.emiDeduction) ? `EMI ded. ${Number(r.emiDeduction).toLocaleString('en-IN')}` : '') },
+  { key: 'advDifference', label: 'ADV (this month)', w: 'w-24', group: 'ded', signTint: true, byDays: true,
+    subline: (r) => [
+      r.advRate != null && Number(r.periodDays) > 0 && Number(r.daysWorked) < Number(r.periodDays)
+        ? `${Number(r.advRate).toLocaleString('en-IN')} × ${Number(r.daysWorked)}/${Number(r.periodDays)} days` : '',
+      Number(r.emiDeduction) ? `EMI ded. ${Number(r.emiDeduction).toLocaleString('en-IN')}` : '',
+    ].filter(Boolean).join(' · ') },
   { key: 'otherDeductions', label: 'Penalty', w: 'w-20', group: 'ded' },
   { key: 'absentDeduction', label: 'ABSENT', w: 'w-20', group: 'ded' },
   { key: 'canteenDeduction', label: 'Canteen', w: 'w-20', group: 'ded' },
@@ -64,12 +70,14 @@ const DED_COUNT = COLUMNS.filter((c) => c.group === 'ded').length;
 const cellValue = (row, col) => (col.compute ? col.compute(row) : col.washing ? (row.compensation || 0) + (row.otAmount || 0) : row[col.key]);
 const originalValue = (row, col) => {
   const o = row.originalValues || {};
-  if (col.adjGross) return (Number(o.grossTotal) || 0) + (Number(o.advDifference) || 0);
+  const monthlyOrig = o.advRate == null ? Number(o.advDifference) || 0 : Number(o.advRate) || 0;
+  if (col.adjGross) return (Number(o.grossTotal) || 0) + monthlyOrig;
+  if (col.advRate) return monthlyOrig;
   return col.washing ? (Number(o.compensation) || 0) + (Number(o.otAmount) || 0) : o[col.key];
 };
 
 // One editable cell. Numbers/text commit on blur or Enter so typing "12." is not cut short.
-const EditCell = ({ col, value, edited, original, onCommit, onRevert }) => {
+const EditCell = ({ col, value, edited, original, onCommit, onRevert, forceReadOnly }) => {
   const isNum = !col.type;
   if (col.locked) {
     return (
@@ -83,8 +91,8 @@ const EditCell = ({ col, value, edited, original, onCommit, onRevert }) => {
       </div>
     );
   }
-  if (col.readOnly) {
-    return <div className={`${col.w} px-1.5 py-0.5 text-xs text-right font-mono font-bold text-gray-900 bg-indigo-50 rounded border border-indigo-100`}>{fmtMoney(value)}</div>;
+  if (col.readOnly || forceReadOnly) {
+    return <div title={forceReadOnly ? 'ADV / MONTH x paid days / total days. Change ADV / MONTH (or ADJ. GROSS) to change it.' : undefined} className={`${col.w} px-1.5 py-0.5 text-xs text-right font-mono font-bold text-gray-900 bg-indigo-50 rounded border border-indigo-100`}>{fmtMoney(value)}</div>;
   }
   const sign = col.signTint ? (Number(value) > 0 ? ' !text-green-700' : Number(value) < 0 ? ' !text-red-700' : '') : '';
   const shown = isNum ? String(Number(value || 0)) : (value ?? '');
@@ -191,8 +199,10 @@ const AdjustmentPayroll = () => {
 
   const commitCell = (row, col, raw) => {
     if (col.adjGross) {
-      // New adjusted salary -> ADV = adjusted gross - payroll gross
+      // New adjusted salary -> monthly ADV = adjusted gross - payroll gross
       updateRow(row.employeeId, (r) => setAdjustedGross(r, raw));
+    } else if (col.advRate) {
+      updateRow(row.employeeId, (r) => setAdvRate(r, raw));
     } else if (col.washing) {
       // Displayed value = washing + OT amount; store only the washing part.
       const washing = (Number(raw) || 0) - (row.otAmount || 0);
@@ -407,10 +417,11 @@ const AdjustmentPayroll = () => {
                             <EditCell
                               col={c}
                               value={cellValue(row, c)}
-                              edited={edited.has(c.adjGross ? 'advDifference' : c.key)}
+                              edited={edited.has(c.adjGross || c.advRate ? 'advRate' : c.key)}
+                              forceReadOnly={c.byDays && row.advRate != null}
                               original={originalValue(row, c)}
                               onCommit={(v) => commitCell(row, c, v)}
-                              onRevert={() => updateRow(row.employeeId, (r) => revertCell(r, c.adjGross ? 'advDifference' : c.key))}
+                              onRevert={() => updateRow(row.employeeId, (r) => revertCell(r, c.adjGross || c.advRate ? 'advRate' : c.key))}
                             />
                             {c.subline && c.subline(row) && <div className="text-[10px] text-gray-500 mt-0.5 text-right whitespace-nowrap">{c.subline(row)}</div>}
                             {c.key === 'employeeName' && (
@@ -455,7 +466,8 @@ const AdjustmentPayroll = () => {
             A value you type directly is kept as typed.
             <br />
             <b>Extra salary:</b> BASIC/ALLOW stay as payroll. Type the salary in <b>ADJ. GROSS</b> (e.g. payroll 5000 → 7000) and the difference goes into <b>ADV</b> (2000),
-            or type ADV directly. Final Pay = Net Pay + ADV. Next month's adjustment starts with the same ADV automatically; change it any time (e.g. 2000 → 2500) and later months follow the new value.
+            or type <b>ADV / MONTH</b> directly. This month's ADV = ADV / MONTH × paid days ÷ total days (15 of 30 days → half, no paid days → 0).
+            Final Pay = Net Pay + ADV. Next month starts with the same ADV / MONTH automatically; change it any time (e.g. 2000 → 2500) and later months follow the new value.
           </p>
         </>
       )}
