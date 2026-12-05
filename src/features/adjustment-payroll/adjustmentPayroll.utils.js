@@ -26,6 +26,14 @@ const num = (v) => {
 const r2 = (n) => Math.round(n * 100) / 100;
 const dash = (v) => (v === '—' || v === undefined || v === null ? '' : String(v));
 
+// Monthly ADV for the days actually paid: 2000 a month, 15 of 30 days -> 1000; 0 days -> 0.
+export const proratedAdv = (rate, row) => {
+  const total = num(row?.periodDays);
+  const paid = Math.max(0, num(row?.daysWorked));
+  if (total <= 0 || paid >= total) return Math.round(num(rate));
+  return Math.round((num(rate) * paid) / total);
+};
+
 // Derived fields in calculation order, each with the fields it depends on.
 const DERIVED = [
   ['grossTotal', ['basicRate', 'allowanceRate'], (r) => r2(r.basicRate + r.allowanceRate)],
@@ -48,6 +56,8 @@ const DERIVED = [
     Math.round(r.pfDeduction + r.lwfDeduction + r.esicDeduction + r.emiDeduction + r.otherDeductions + r.absentDeduction + r.canteenDeduction)],
   ['netSalary', ['earnGross', 'totalDeductions'], (r) => Math.max(0, r.earnGross - r.totalDeductions)],
   ['netPayAmount', ['netSalary', 'diwaliBonus'], (r) => r.netSalary + r.diwaliBonus],
+  // This month's ADV = monthly ADV x paid days / total days. Rows without a monthly ADV (older months) keep theirs.
+  ['advDifference', ['advRate', 'daysWorked', 'periodDays'], (r) => (r.advRate == null ? r.advDifference : proratedAdv(r.advRate, r))],
 ];
 
 export const DERIVED_FIELDS = DERIVED.map(([f]) => f);
@@ -68,7 +78,7 @@ export const cascade = (row, changed) => {
   return out;
 };
 
-const snapshotOf = (row) => Object.fromEntries(EDITABLE_FIELDS.map((f) => [f, row[f]]));
+const snapshotOf = (row) => ({ ...Object.fromEntries(EDITABLE_FIELDS.map((f) => [f, row[f]])), advRate: row.advRate ?? null });
 
 // "2026-09" -> "2026-08". Used to carry the ADV balance into a brand-new month's row.
 export const prevMonthPeriod = (period) => {
@@ -119,6 +129,7 @@ export const toAdjustmentRow = (p) => {
     diwaliBonus: num(p.diwaliBonus),
     netPayAmount: num(p.netPayAmount ?? p.netSalary),
     advDifference: 0,
+    advRate: null, // monthly ADV; set when the month is synced (carried from last month)
     paymentMode: isBank ? 'BANK' : 'CASH',
     bankAccountNo: dash(p.bankAccountNo),
     ifscCode: dash(p.ifscCode),
@@ -137,6 +148,7 @@ export const fromDbRow = (d) => {
   const row = { ...d };
   for (const f of NUMERIC_FIELDS) row[f] = num(d[f]);
   for (const f of TEXT_FIELDS) row[f] = d[f] ?? '';
+  row.advRate = d.advRate === null || d.advRate === undefined || d.advRate === '' ? null : num(d.advRate);
   row.editedFields = Array.isArray(d.editedFields) ? d.editedFields : [];
   row.originalValues = d.originalValues || snapshotOf(row);
   return row;
@@ -162,13 +174,51 @@ export const revertCell = (row, field) => {
     [field]: row.originalValues?.[field] ?? row[field],
     editedFields: (row.editedFields || []).filter((f) => f !== field),
   };
-  return NUMERIC_FIELDS.includes(field) ? cascade(next, [field]) : next;
+  return NUMERIC_FIELDS.includes(field) || field === 'advRate' ? cascade(next, [field]) : next;
 };
 
 export const resetRow = (row) => ({ ...row, ...(row.originalValues || {}), editedFields: [] });
 
 // Cells that stay as set in the adjustment until changed again (month-specific cells such as days/OT/deductions never carry).
-export const CARRY_FIELDS = ['basicRate', 'allowanceRate', 'uanNo', 'ipNo', 'bankAccountNo', 'ifscCode', 'paymentMode', 'remarks'];
+// Salary rates are NOT carried: extra salary over the payroll lives only in ADV (see carriedAdvFrom).
+export const CARRY_FIELDS = ['uanNo', 'ipNo', 'bankAccountNo', 'ifscCode', 'paymentMode', 'remarks'];
+
+const RATE_FIELDS = ['basicRate', 'allowanceRate'];
+
+// Extra monthly salary hidden in edited BASIC/ALLOW rates (older months were adjusted that way).
+export const rateExtraOf = (row) => {
+  const edited = new Set(row?.editedFields || []);
+  const o = row?.originalValues || {};
+  return RATE_FIELDS.reduce((sum, f) => (edited.has(f) ? sum + (num(row[f]) - num(o[f])) : sum), 0);
+};
+
+// Monthly ADV a new month starts with: last month's monthly ADV (or, for older rows, its ADV)
+// + any extra that was put into edited rates. "Payroll 5000, adjusted 7000" -> 2000 a month until changed.
+export const carriedAdvFrom = (prev) =>
+  r2((prev?.advRate == null ? num(prev?.advDifference) : num(prev.advRate)) + rateExtraOf(prev));
+
+// Monthly ADV shown for a row: its rate, or (older rows without one) its stored ADV
+export const monthlyAdvOf = (row) => (row?.advRate == null ? num(row?.advDifference) : num(row.advRate));
+
+// Give a freshly copied row its monthly ADV (not marked as an edit) and this month's prorated ADV.
+export const withAdvRate = (row, rate) => {
+  const advRate = r2(num(rate));
+  const advDifference = proratedAdv(advRate, row);
+  return { ...row, advRate, advDifference, originalValues: { ...(row.originalValues || {}), advRate, advDifference } };
+};
+
+// Admin sets the monthly ADV: kept for later months, this month's ADV recalculated by paid days.
+export const setAdvRate = (row, rawValue) => {
+  const value = r2(num(rawValue));
+  const edited = new Set(row.editedFields || []);
+  if (row.originalValues && row.originalValues.advRate != null && num(row.originalValues.advRate) === value) edited.delete('advRate');
+  else edited.add('advRate');
+  edited.delete('advDifference'); // ADV follows the monthly amount again
+  return cascade({ ...row, advRate: value, editedFields: [...edited] }, ['advRate']);
+};
+
+// "ADJ. GROSS" cell = payroll gross + monthly ADV. Typing a new adjusted gross sets the monthly ADV to the difference.
+export const setAdjustedGross = (row, rawValue) => setAdvRate(row, r2(num(rawValue) - num(row.grossTotal)));
 
 // New month's row (copied from payroll) + previous month's adjustment row -> keep what was edited there.
 // Carried cells stay marked as edited, so they keep carrying into the following months.
