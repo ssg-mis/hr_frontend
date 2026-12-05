@@ -168,7 +168,24 @@ export const revertCell = (row, field) => {
 export const resetRow = (row) => ({ ...row, ...(row.originalValues || {}), editedFields: [] });
 
 // Cells that stay as set in the adjustment until changed again (month-specific cells such as days/OT/deductions never carry).
-export const CARRY_FIELDS = ['basicRate', 'allowanceRate', 'uanNo', 'ipNo', 'bankAccountNo', 'ifscCode', 'paymentMode', 'remarks'];
+// Salary rates are NOT carried: extra salary over the payroll lives only in ADV (see carriedAdvFrom).
+export const CARRY_FIELDS = ['uanNo', 'ipNo', 'bankAccountNo', 'ifscCode', 'paymentMode', 'remarks'];
+
+const RATE_FIELDS = ['basicRate', 'allowanceRate'];
+
+// Extra monthly salary hidden in edited BASIC/ALLOW rates (older months were adjusted that way).
+export const rateExtraOf = (row) => {
+  const edited = new Set(row?.editedFields || []);
+  const o = row?.originalValues || {};
+  return RATE_FIELDS.reduce((sum, f) => (edited.has(f) ? sum + (num(row[f]) - num(o[f])) : sum), 0);
+};
+
+// ADV a new month starts with: last month's ADV + any extra that was put into edited rates.
+// So "payroll 5000, adjusted 7000" becomes ADV 2000 every month until someone changes it.
+export const carriedAdvFrom = (prev) => r2(num(prev?.advDifference) + rateExtraOf(prev));
+
+// "ADJ. GROSS" cell = payroll gross + ADV. Typing a new adjusted gross sets ADV to the difference.
+export const setAdjustedGross = (row, rawValue) => applyEdit(row, 'advDifference', r2(num(rawValue) - num(row.grossTotal)));
 
 // New month's row (copied from payroll) + previous month's adjustment row -> keep what was edited there.
 // Carried cells stay marked as edited, so they keep carrying into the following months.

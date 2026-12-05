@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import adjustmentPayrollApi from "../features/adjustment-payroll/adjustmentPayroll.api";
-import { toAdjustmentRow, fromDbRow, prevMonthPeriod, carryForwardEdits, cascade, NUMERIC_FIELDS } from "../features/adjustment-payroll/adjustmentPayroll.utils";
+import { toAdjustmentRow, fromDbRow, prevMonthPeriod, carryForwardEdits, carriedAdvFrom, cascade, NUMERIC_FIELDS } from "../features/adjustment-payroll/adjustmentPayroll.utils";
 import {
   Search, Calendar, Clock, Download, Plus, Check, X, FileText,
   BarChart3, CreditCard, Calculator, Filter, Eye, Trash2, Save,
@@ -2243,8 +2243,10 @@ const Payroll = () => {
       try {
         const prevRes = await adjustmentPayrollApi.list(prevPeriod);
         for (const d of prevRes?.data || []) {
-          prevAdv.set(Number(d.employeeId), Number(d.advDifference) || 0);
-          prevRows.set(Number(d.employeeId), fromDbRow(d));
+          const prevRow = fromDbRow(d);
+          // Last month's ADV plus any extra kept in edited rates -> this month's ADV (rates stay as payroll)
+          prevAdv.set(Number(d.employeeId), carriedAdvFrom(prevRow));
+          prevRows.set(Number(d.employeeId), prevRow);
         }
       } catch {
         // No adjustment payroll saved for the previous month — nothing to carry forward.
@@ -2260,7 +2262,7 @@ const Payroll = () => {
         // Edited rates must flow into earnings/deductions (payroll still has the old rate)
         return cascade(kept, old.editedFields.filter((f) => NUMERIC_FIELDS.includes(f)));
       }
-      // Brand-new row: carry ADV and the cells edited in last month's adjustment (rates, UAN/IP, bank...)
+      // Brand-new row: carry ADV (incl. last month's rate extra) and the edited UAN/IP, bank, remarks
       const carried = prevAdv.get(row.employeeId) || 0;
       const base = carried ? { ...row, advDifference: carried, originalValues: { ...row.originalValues, advDifference: carried } } : row;
       const prev = prevRows.get(row.employeeId);
