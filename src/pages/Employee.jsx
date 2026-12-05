@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Search, Users, UserCheck, UserMinus, Briefcase, Phone, Mail,
-  Calendar, Building2, Hash, Eye, X, RefreshCw, ChevronLeft, ChevronRight, Download, FileSpreadsheet,
+  Calendar, Building2, Hash, Eye, X, RefreshCw, ChevronLeft, ChevronRight, Download, FileSpreadsheet, Pencil,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../lib/api';
@@ -144,8 +144,73 @@ const StatCard = ({ icon: Icon, label, value, color, sub }) => (
   </div>
 );
 
+/* ─── Weekly off (rest day) ────────────────────────────────────────── */
+const WEEK_DAY_OPTIONS = [
+  ['SUN', 'Sunday'], ['MON', 'Monday'], ['TUE', 'Tuesday'], ['WED', 'Wednesday'],
+  ['THU', 'Thursday'], ['FRI', 'Friday'], ['SAT', 'Saturday'],
+];
+const weekDayLabel = (code) => (WEEK_DAY_OPTIONS.find(([c]) => c === String(code || '').toUpperCase()) || [])[1];
+
+/** Shows the employee's weekly off; Admin/HR can change it (attendance marks that day as WO) */
+const WeeklyOffRow = ({ employee, canEdit, onSaved }) => {
+  const current = String(employee.weeklyOffDay || '').toUpperCase();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(current || 'SUN');
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { setValue(current || 'SUN'); setEditing(false); }, [employee.id, current]);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await api.patch(`/employees/${employee.id}`, { weeklyOffDay: value });
+      toast.success(`Weekly off set to ${weekDayLabel(value)}`);
+      setEditing(false);
+      onSaved?.(value);
+    } catch (e) {
+      toast.error(e.message || 'Failed to update weekly off');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex items-center justify-between py-3 gap-3">
+      <div className="flex items-center gap-2 text-gray-400 min-w-0">
+        <Calendar size={13} className="shrink-0" />
+        <span className="text-xs font-semibold uppercase tracking-wide truncate">Weekly Off (Rest Day)</span>
+      </div>
+      {editing ? (
+        <div className="flex items-center gap-1.5">
+          <select value={value} onChange={(e) => setValue(e.target.value)} disabled={saving}
+            className="text-sm border border-gray-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            {WEEK_DAY_OPTIONS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}
+          </select>
+          <button onClick={save} disabled={saving}
+            className="px-2.5 py-1 text-xs font-bold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-60">
+            {saving ? 'Saving…' : 'Save'}
+          </button>
+          <button onClick={() => { setValue(current || 'SUN'); setEditing(false); }} disabled={saving}
+            className="px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 text-right">
+          <span className="text-sm text-gray-800 font-medium">
+            {current ? weekDayLabel(current) || current : <>Sunday <span className="text-xs text-gray-400">(default)</span></>}
+          </span>
+          {canEdit && (
+            <button onClick={() => setEditing(true)} title="Edit weekly off"
+              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 rounded-lg">
+              <Pencil size={12} /> Edit
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
 /* ─── Detail Modal ─────────────────────────────────────────────────── */
-const DetailModal = ({ employee, onClose }) => {
+const DetailModal = ({ employee, onClose, onUpdated }) => {
   const canManageDocs = useAuthStore((st) => st.isAdmin || st.isHR);
   const [tab, setTab] = useState('details');
   if (!employee) return null;
@@ -240,6 +305,11 @@ const DetailModal = ({ employee, onClose }) => {
             </div>
           ) : (<>
           <div className="grid grid-cols-1 gap-0 divide-y divide-gray-100">
+            <WeeklyOffRow
+              employee={employee}
+              canEdit={canManageDocs}
+              onSaved={(day) => onUpdated?.({ ...employee, weeklyOffDay: day })}
+            />
             {fields.map(({ label, value, icon: Icon, isStatus }) => (
               <div key={label} className="flex items-center justify-between py-3">
                 <div className="flex items-center gap-2 text-gray-400 min-w-0">
@@ -789,7 +859,14 @@ const Employee = () => {
       </div>
 
       {/* Detail modal */}
-      <DetailModal employee={selected} onClose={() => setSelected(null)} />
+      <DetailModal
+        employee={selected}
+        onClose={() => setSelected(null)}
+        onUpdated={(emp) => {
+          setSelected(emp);
+          setRows((list) => list.map((r) => (r.id === emp.id ? { ...r, weeklyOffDay: emp.weeklyOffDay } : r)));
+        }}
+      />
 
       {/* Inline keyframe for modal pop-in */}
       <style>{`@keyframes modalIn { from { opacity:0; transform:scale(.95) } to { opacity:1; transform:scale(1) } }`}</style>

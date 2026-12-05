@@ -496,10 +496,11 @@ const OvertimeManagement = () => {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-auto max-h-[calc(100dvh-16rem)] min-h-[16rem]">
             <table className="w-full text-left text-xs">
-              <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase font-semibold text-[11px] tracking-wider">
+              <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase font-semibold text-[11px] tracking-wider sticky top-0 z-20">
                 <tr>
+                  <th className="sticky left-0 z-20 bg-gray-50 py-3 px-4 shadow-[1px_0_0_#e5e7eb]">Actions</th>
                   <th className="py-3 px-4">OT Ref.</th>
                   <th className="py-3 px-4">Employee</th>
                   <th className="py-3 px-4">Department</th>
@@ -512,7 +513,6 @@ const OvertimeManagement = () => {
                   <th className="py-3 px-4 text-center">HOD Status</th>
                   <th className="py-3 px-4 text-center">HR Status</th>
                   <th className="py-3 px-4 text-center">Overall Status</th>
-                  <th className="py-3 px-4 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -538,7 +538,66 @@ const OvertimeManagement = () => {
                   const punchOutText = formatPunch(req.punchOut, req.workDate);
 
                   return (
-                    <tr key={req.id} className="hover:bg-gray-50/80 transition-colors">
+                    <tr key={req.id} className="group hover:bg-gray-50 transition-colors">
+                      <td className="sticky left-0 z-10 bg-white group-hover:bg-gray-50 py-3 px-4 whitespace-nowrap shadow-[1px_0_0_#e5e7eb]">
+                        <div className="flex items-center gap-1.5">
+                          {canHodApprove && (
+                            <>
+                              <button
+                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HOD", action: "APPROVE", comment: "" })}
+                                className="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg transition-colors"
+                                title="HOD Approve"
+                              >
+                                <Check size={14} />
+                              </button>
+                              <button
+                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HOD", action: "REJECT", comment: "" })}
+                                className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition-colors"
+                                title="HOD Reject"
+                              >
+                                <X size={14} />
+                              </button>
+                            </>
+                          )}
+
+                          {canHrApprove && (
+                            <>
+                              <button
+                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HR", action: "APPROVE", comment: "" })}
+                                className="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg transition-colors"
+                                title="HR Final Approve"
+                              >
+                                <Check size={14} />
+                              </button>
+                              <button
+                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HR", action: "REJECT", comment: "" })}
+                                className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition-colors"
+                                title="HR Reject"
+                              >
+                                <X size={14} />
+                              </button>
+                            </>
+                          )}
+
+                          {canHrEdit && (
+                            <button
+                              onClick={() => openEdit(req)}
+                              className="p-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg transition-colors"
+                              title="Edit OT (HR)"
+                            >
+                              <Pencil size={14} />
+                            </button>
+                          )}
+
+                          <button
+                            onClick={() => { setSelectedRequest(req); setShowDetailsModal(true); }}
+                            className="p-1.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg transition-colors"
+                            title="View Details"
+                          >
+                            <Eye size={14} />
+                          </button>
+                        </div>
+                      </td>
                       <td className="py-3 px-4 font-mono font-bold text-indigo-700 whitespace-nowrap">
                         {req.compensationNumber || `OT-${req.id}`}
                       </td>
@@ -602,65 +661,6 @@ const OvertimeManagement = () => {
                           {req.status}
                         </span>
                         {req.status === "Pending HOD" && <HodLabel hodName={req.assignedHodName} hodCode={req.assignedHodCode} />}
-                      </td>
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1.5">
-                          {canHodApprove && (
-                            <>
-                              <button
-                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HOD", action: "APPROVE", comment: "" })}
-                                className="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg transition-colors"
-                                title="HOD Approve"
-                              >
-                                <Check size={14} />
-                              </button>
-                              <button
-                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HOD", action: "REJECT", comment: "" })}
-                                className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition-colors"
-                                title="HOD Reject"
-                              >
-                                <X size={14} />
-                              </button>
-                            </>
-                          )}
-
-                          {canHrApprove && (
-                            <>
-                              <button
-                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HR", action: "APPROVE", comment: "" })}
-                                className="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg transition-colors"
-                                title="HR Final Approve"
-                              >
-                                <Check size={14} />
-                              </button>
-                              <button
-                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HR", action: "REJECT", comment: "" })}
-                                className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition-colors"
-                                title="HR Reject"
-                              >
-                                <X size={14} />
-                              </button>
-                            </>
-                          )}
-
-                          {canHrEdit && (
-                            <button
-                              onClick={() => openEdit(req)}
-                              className="p-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg transition-colors"
-                              title="Edit OT (HR)"
-                            >
-                              <Pencil size={14} />
-                            </button>
-                          )}
-
-                          <button
-                            onClick={() => { setSelectedRequest(req); setShowDetailsModal(true); }}
-                            className="p-1.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg transition-colors"
-                            title="View Details"
-                          >
-                            <Eye size={14} />
-                          </button>
-                        </div>
                       </td>
                     </tr>
                   );
