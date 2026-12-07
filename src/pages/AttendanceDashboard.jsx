@@ -337,8 +337,10 @@ const AttendanceDashboard = () => {
   };
 
   const handleDailyOtChange = async (day, val) => {
+    // The cell edits only the manual OT; approved OT requests are added by the server on top
     const otHours = parseFloat(val) || 0;
     const otMinutes = Math.round(otHours * 60);
+    const approvedMins = Number(day.approvedOtMinutes) || 0;
 
     setSelectedEmployeeLogs((prev) => {
       if (!prev) return prev;
@@ -346,7 +348,7 @@ const AttendanceDashboard = () => {
         ...prev,
         days: prev.days.map((d) =>
           d.sessionId === day.sessionId || (d.employeeId === day.employeeId && d.workDate === day.workDate)
-            ? { ...d, customOtHours: val, effectiveOtMinutes: otMinutes, overtimeMinutes: otMinutes }
+            ? { ...d, customOtHours: val, manualOtMinutes: otMinutes, effectiveOtMinutes: otMinutes + approvedMins, overtimeMinutes: otMinutes + approvedMins }
             : d
         ),
       };
@@ -355,7 +357,7 @@ const AttendanceDashboard = () => {
     setAttendanceRecords((prev) =>
       prev.map((d) =>
         d.sessionId === day.sessionId || (d.employeeId === day.employeeId && d.workDate === day.workDate)
-          ? { ...d, customOtHours: val, effectiveOtMinutes: otMinutes, overtimeMinutes: otMinutes }
+          ? { ...d, customOtHours: val, manualOtMinutes: otMinutes, effectiveOtMinutes: otMinutes + approvedMins, overtimeMinutes: otMinutes + approvedMins }
           : d
       )
     );
@@ -1523,10 +1525,16 @@ const AttendanceDashboard = () => {
                               type="number"
                               min="0"
                               step="0.5"
-                              value={day.customOtHours !== undefined ? day.customOtHours : (day.effectiveOtMinutes !== undefined ? (day.effectiveOtMinutes / 60) : (isHoliday && isPhysicalPresent ? 8 : (day.overtimeMinutes ? (day.overtimeMinutes / 60) : 0)))}
+                              value={day.customOtHours !== undefined ? day.customOtHours : (day.effectiveOtMinutes !== undefined ? (Math.max(0, day.effectiveOtMinutes - (Number(day.approvedOtMinutes) || 0)) / 60) : (isHoliday && isPhysicalPresent ? 8 : (day.overtimeMinutes ? (Math.max(0, day.overtimeMinutes - (Number(day.approvedOtMinutes) || 0)) / 60) : 0)))}
                               onChange={(e) => handleDailyOtChange(day, e.target.value)}
+                              title="Manual / holiday OT. Approved OT requests are added automatically."
                               className="w-16 bg-white border border-gray-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded px-1.5 py-0.5 text-center text-xs font-semibold font-mono text-gray-800 shadow-sm"
                             />
+                            {Number(day.approvedOtMinutes) > 0 && (
+                              <div className="mt-0.5 text-[10px] font-semibold text-emerald-700 whitespace-nowrap" title="Approved OT request (Overtime Management)">
+                                +{(Number(day.approvedOtMinutes) / 60).toFixed(1)} h approved OT
+                              </div>
+                            )}
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-2">
