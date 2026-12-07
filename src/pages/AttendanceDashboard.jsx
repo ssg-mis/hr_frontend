@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import ExcelJS from "exceljs";
 import CanteenQrCard from '../components/CanteenQrCard';
 import { authFetch } from '../lib/api';
+import { fmtDob } from '../lib/dob';
 
 const Avatar = ({ name, size = "md" }) => {
   const initials = (name || "?").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
@@ -1991,7 +1992,7 @@ const AttendanceDashboard = () => {
                     <Calendar size={16} className="text-gray-400 mt-0.5 shrink-0" />
                     <div>
                       <span className="text-[10px] font-semibold text-gray-400 block uppercase">Date of Birth</span>
-                      <span className="text-gray-800 font-medium">{fmtDate(selectedEmployeeInfo.dob)}</span>
+                      <span className="text-gray-800 font-medium">{fmtDob(selectedEmployeeInfo.dob)}</span>
                     </div>
                   </div>
                   <div className="flex items-start gap-2.5">
