@@ -37,16 +37,19 @@ const formatPunch = (punch, workDate) => {
   return workDate && d !== istDate(workDate) ? `${time} (+1)` : time;
 };
 
-// Actual working time between punch in and punch out ("YYYY-MM-DD HH:MM[:SS]", night shifts included)
-const punchMinutes = (punch) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(punch || ""));
-  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) / 60000 : null;
+// Employee's shift timing on the OT day ("HH:MM" from the shift master, night shifts included)
+const to12h = (hhmm) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || ""));
+  if (!m) return null;
+  const h = +m[1];
+  return `${String(h % 12 || 12).padStart(2, "0")}:${m[2]} ${h >= 12 ? "pm" : "am"}`;
 };
-const formatWorked = (punchIn, punchOut) => {
-  const a = punchMinutes(punchIn);
-  const b = punchMinutes(punchOut);
-  if (a == null || b == null || b <= a) return null;
-  const mins = Math.round(b - a);
+const shiftLength = (start, end) => {
+  const a = /^(\d{1,2}):(\d{2})/.exec(String(start || ""));
+  const b = /^(\d{1,2}):(\d{2})/.exec(String(end || ""));
+  if (!a || !b) return null;
+  let mins = (+b[1] * 60 + +b[2]) - (+a[1] * 60 + +a[2]);
+  if (mins <= 0) mins += 24 * 60;
   return `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}m`;
 };
 
@@ -520,7 +523,7 @@ const OvertimeManagement = () => {
                   <th className="py-3 px-4">Work Date</th>
                   <th className="py-3 px-4 text-center">Punch In</th>
                   <th className="py-3 px-4 text-center">Punch Out</th>
-                  <th className="py-3 px-4 text-center">Working Hours</th>
+                  <th className="py-3 px-4 text-center">Shift / Working Hours</th>
                   <th className="py-3 px-4 text-center">Time Slot</th>
                   <th className="py-3 px-4 text-center">Hours</th>
                   <th className="py-3 px-4">Reason / Work</th>
@@ -631,8 +634,14 @@ const OvertimeManagement = () => {
                       <td className="py-3 px-4 text-center font-mono text-rose-700 whitespace-nowrap">
                         {punchOutText || <span className="text-gray-300">—</span>}
                       </td>
-                      <td className="py-3 px-4 text-center font-mono font-semibold text-gray-800 whitespace-nowrap" title="Punch out − punch in">
-                        {formatWorked(req.punchIn, req.punchOut) || <span className="text-gray-300">—</span>}
+                      <td className="py-3 px-4 text-center whitespace-nowrap" title="Employee's shift on this day">
+                        {req.shiftStart && req.shiftEnd ? (
+                          <>
+                            <div className="text-[11px] font-bold uppercase text-indigo-700">{req.shiftName ? `${req.shiftName} shift` : "Shift"}</div>
+                            <div className="font-mono text-gray-800">{to12h(req.shiftStart)} – {to12h(req.shiftEnd)}</div>
+                            <div className="text-[10px] text-gray-500">{shiftLength(req.shiftStart, req.shiftEnd)}</div>
+                          </>
+                        ) : <span className="text-gray-300">—</span>}
                       </td>
                       <td className="py-3 px-4 text-center font-mono text-gray-600 whitespace-nowrap">
                         {startFormatted} – {endFormatted}
