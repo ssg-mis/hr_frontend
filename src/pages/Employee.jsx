@@ -210,10 +210,193 @@ const WeeklyOffRow = ({ employee, canEdit, onSaved }) => {
   );
 };
 
+/* ─── Edit Employee (all details) ───────────────────────────────────── */
+const toInputDate = (d) => (d ? new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }) : '');
+const normGender = (g) => { const v = fmtGender(g); return v === '—' ? '' : v; };
+const normBlood = (b) => { const v = fmtBloodGroup(b); return v === '—' ? '' : v; };
+const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+
+// Form values from an employee row. Only fields the admin changes are sent on save.
+const editValuesOf = (e) => ({
+  candidateName: e.candidateName || '',
+  fatherName: e.fatherName || '',
+  gender: normGender(e.gender),
+  dob: toInputDate(e.dob),
+  bloodGroup: normBlood(e.bloodGroup),
+  maritalStatus: e.maritalStatus || '',
+  qualification: e.qualification || '',
+  candidatePhone: e.candidatePhone || '',
+  candidateEmail: e.candidateEmail || '',
+  presentAddress: e.presentAddress || '',
+  corrAddress: e.corrAddress || '',
+  biometricEmployeeCode: e.biometricEmployeeCode || e.employeeCode || '',
+  branchId: e.branchId ? String(e.branchId) : '',
+  departmentId: e.departmentId ? String(e.departmentId) : '',
+  designationId: e.designationId ? String(e.designationId) : '',
+  joiningDate: toInputDate(e.joiningDate),
+  confirmDate: toInputDate(e.confirmDate),
+  weeklyOffDay: String(e.weeklyOffDay || '').toUpperCase(),
+  aadharNo: e.aadharNo || '',
+  panNo: e.panNo || '',
+  voterIdNo: e.voterIdNo || '',
+  rashanCardNo: e.rashanCardNo || '',
+  drivingLicenseNo: e.drivingLicenseNo || '',
+  enrolmentNumber: e.enrolmentNumber || '',
+  payMode: String(e.payMode || '').toUpperCase(),
+  bankAccountNo: e.bankAccountNo || '',
+  ifscCode: e.ifscCode || '',
+  pfFlag: Boolean(e.pfFlag),
+  pfNo: e.pfNo || '',
+  esicFlag: Boolean(e.esicFlag),
+  esicNo: e.esicNo || '',
+});
+
+const EDIT_SECTIONS = [
+  ['Personal', [
+    ['candidateName', 'Full Name', 'text', { required: true }], ['fatherName', "Father's Name"],
+    ['gender', 'Gender', 'select', { options: ['Male', 'Female', 'Other'] }], ['dob', 'Date of Birth', 'date'],
+    ['bloodGroup', 'Blood Group', 'select', { options: BLOOD_GROUPS }], ['maritalStatus', 'Marital Status', 'select', { options: ['Single', 'Married', 'Divorced', 'Widowed'] }],
+    ['qualification', 'Qualification'],
+  ]],
+  ['Contact', [
+    ['candidatePhone', 'Phone'], ['candidateEmail', 'Email', 'email'],
+    ['presentAddress', 'Present Address', 'textarea'], ['corrAddress', 'Correspondence Address', 'textarea'],
+  ]],
+  ['Job', [
+    ['biometricEmployeeCode', 'Employee Code', 'text', { required: true, hint: 'Must match the biometric (BioTime) code' }],
+    ['branchId', 'Company Branch', 'select', { list: 'branches' }],
+    ['departmentId', 'Department', 'select', { list: 'departments' }],
+    ['designationId', 'Designation', 'select', { list: 'designations' }],
+    ['joiningDate', 'Date of Joining', 'date', { required: true }], ['confirmDate', 'Confirmation Date', 'date'],
+    ['weeklyOffDay', 'Weekly Off (Rest Day)', 'select', { options: WEEK_DAY_OPTIONS }],
+  ]],
+  ['ID Documents', [
+    ['aadharNo', 'Aadhar No.'], ['panNo', 'PAN No.'], ['voterIdNo', 'Voter ID No.'],
+    ['rashanCardNo', 'Ration Card No.'], ['drivingLicenseNo', 'Driving License No.'], ['enrolmentNumber', 'Enrolment No.'],
+  ]],
+  ['Bank, PF & ESIC', [
+    ['payMode', 'Pay Mode', 'select', { options: ['BANK', 'CASH'] }], ['bankAccountNo', 'Bank Account No.'], ['ifscCode', 'IFSC Code'],
+    ['pfFlag', 'PF applicable', 'checkbox'], ['pfNo', 'PF No. / UAN'],
+    ['esicFlag', 'ESIC applicable', 'checkbox'], ['esicNo', 'ESIC No.'],
+  ]],
+];
+
+const EditEmployeeModal = ({ employee, onClose, onSaved }) => {
+  const initial = React.useMemo(() => editValuesOf(employee), [employee]);
+  const [v, setV] = useState(initial);
+  const [lists, setLists] = useState({ branches: [], departments: [], designations: [] });
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    Promise.all([
+      api.get('/company-branches').catch(() => ({ data: [] })),
+      api.get('/departments').catch(() => ({ data: [] })),
+      api.get('/designations').catch(() => ({ data: [] })),
+    ]).then(([b, d, g]) => {
+      const opts = (res) => (Array.isArray(res?.data) ? res.data : []).map((x) => [String(x.id), x.name]).sort((a, c) => String(a[1]).localeCompare(String(c[1])));
+      setLists({ branches: opts(b), departments: opts(d), designations: opts(g) });
+    });
+  }, []);
+
+  const set = (k, val) => setV((s) => ({ ...s, [k]: val }));
+  const changed = Object.keys(v).filter((k) => v[k] !== initial[k]);
+
+  const save = async () => {
+    if (!v.candidateName.trim()) return toast.error('Full name is required');
+    if (!v.biometricEmployeeCode.trim()) return toast.error('Employee code is required');
+    if (!v.joiningDate) return toast.error('Date of joining is required');
+    if (changed.length === 0) return onClose();
+    if (changed.includes('biometricEmployeeCode') && !window.confirm(
+      `Change employee code from ${initial.biometricEmployeeCode} to ${v.biometricEmployeeCode}?\n\nAttendance is matched by this code, so it must be the same as in BioTime.`
+    )) return;
+    const payload = {};
+    for (const k of changed) payload[k] = typeof v[k] === 'string' ? v[k].trim() : v[k];
+    setSaving(true);
+    try {
+      const res = await api.patch(`/employees/${employee.id}`, payload);
+      toast.success(`Employee details updated (${changed.length} field${changed.length > 1 ? 's' : ''})`);
+      if (res?.warning) toast(res.warning, { icon: '⚠️' });
+      onSaved?.();
+      onClose();
+    } catch (e) {
+      toast.error(e.message || 'Failed to update employee');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const inputCls = (k) => `w-full border rounded-lg px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 ${v[k] !== initial[k] ? 'border-amber-400 bg-amber-50' : 'border-gray-300 bg-white'}`;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[100000] flex items-center justify-center p-2 sm:p-4 bg-gray-900/60 backdrop-blur-sm">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl border border-gray-100 overflow-hidden flex flex-col max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]">
+        <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between shrink-0">
+          <div>
+            <h3 className="text-base font-bold text-gray-900">Edit Employee — {employee.candidateName}</h3>
+            <p className="text-xs text-gray-500">Changed fields are highlighted. Salary is changed in Salary Management; status through Resignation.</p>
+          </div>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-700 p-1" aria-label="Close"><X size={20} /></button>
+        </div>
+        <div className="p-5 overflow-y-auto flex-1 min-h-0 space-y-6">
+          {EDIT_SECTIONS.map(([title, fields]) => (
+            <div key={title}>
+              <h4 className="text-xs font-bold text-indigo-600 uppercase tracking-wide mb-3">{title}</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                {fields.map(([k, label, type = 'text', opt = {}]) => (
+                  <label key={k} className={`block ${type === 'textarea' ? 'sm:col-span-2' : ''}`}>
+                    {type === 'checkbox' ? (
+                      <span className="flex items-center gap-2 text-sm text-gray-700 mt-5">
+                        <input type="checkbox" checked={Boolean(v[k])} onChange={(e) => set(k, e.target.checked)} /> {label}
+                      </span>
+                    ) : (
+                      <>
+                        <span className="block text-xs font-semibold text-gray-600 mb-1">{label}{opt.required && <span className="text-red-500"> *</span>}</span>
+                        {type === 'select' ? (
+                          <select value={v[k]} onChange={(e) => set(k, e.target.value)} className={inputCls(k)}>
+                            <option value="">— Select —</option>
+                            {(opt.list ? lists[opt.list] : (opt.options || []).map((o) => (Array.isArray(o) ? o : [o, o]))).map(([val, text]) => (
+                              <option key={val} value={val}>{text}</option>
+                            ))}
+                            {/* keep a value that is not in the list (e.g. old data) visible */}
+                            {v[k] && !(opt.list ? lists[opt.list] : (opt.options || []).map((o) => (Array.isArray(o) ? o : [o, o]))).some(([val]) => val === v[k]) && (
+                              <option value={v[k]}>{v[k]}</option>
+                            )}
+                          </select>
+                        ) : type === 'textarea' ? (
+                          <textarea rows={2} value={v[k]} onChange={(e) => set(k, e.target.value)} className={inputCls(k)} />
+                        ) : (
+                          <input type={type} value={v[k]} onChange={(e) => set(k, e.target.value)} className={inputCls(k)} />
+                        )}
+                        {opt.hint && <span className="block text-[11px] text-gray-400 mt-0.5">{opt.hint}</span>}
+                      </>
+                    )}
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="px-5 py-3 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-3 shrink-0">
+          <span className="text-xs text-gray-500">{changed.length ? `${changed.length} field(s) changed` : 'No changes yet'}</span>
+          <div className="flex gap-2">
+            <button onClick={onClose} className="px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100 rounded-xl">Cancel</button>
+            <button onClick={save} disabled={saving || changed.length === 0}
+              className="px-4 py-2 text-sm font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 disabled:opacity-50">
+              {saving ? 'Saving…' : 'Save Changes'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+};
+
 /* ─── Detail Modal ─────────────────────────────────────────────────── */
-const DetailModal = ({ employee, onClose, onUpdated }) => {
+const DetailModal = ({ employee, onClose, onUpdated, onRefresh }) => {
   const canManageDocs = useAuthStore((st) => st.isAdmin || st.isHR);
   const [tab, setTab] = useState('details');
+  const [editOpen, setEditOpen] = useState(false);
   if (!employee) return null;
 
   const empCode = employee.employeeCode || employee.biometricEmployeeCode || '—';
@@ -277,13 +460,26 @@ const DetailModal = ({ employee, onClose, onUpdated }) => {
               <div className="mt-1">{statusBadge(employee.status)}</div>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="text-white/70 hover:text-white transition-colors rounded-lg hover:bg-white/10 p-1"
-          >
-            <X size={20} />
-          </button>
+          <div className="flex items-center gap-2">
+            {canManageDocs && (
+              <button
+                onClick={() => setEditOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-indigo-700 bg-white rounded-lg hover:bg-indigo-50"
+              >
+                <Pencil size={13} /> Edit Details
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="text-white/70 hover:text-white transition-colors rounded-lg hover:bg-white/10 p-1"
+            >
+              <X size={20} />
+            </button>
+          </div>
         </div>
+        {editOpen && (
+          <EditEmployeeModal employee={employee} onClose={() => setEditOpen(false)} onSaved={() => onRefresh?.(employee.id)} />
+        )}
 
         {canManageDocs && (
           <div className="flex border-b border-gray-200 bg-white">
@@ -866,6 +1062,19 @@ const Employee = () => {
         onUpdated={(emp) => {
           setSelected(emp);
           setRows((list) => list.map((r) => (r.id === emp.id ? { ...r, weeklyOffDay: emp.weeklyOffDay } : r)));
+        }}
+        onRefresh={async (id) => {
+          // Reload the edited employee so the popup and the list show the saved values
+          try {
+            const res = await api.get(`/employees?id=${id}`);
+            const fresh = (res?.data || [])[0];
+            if (fresh) {
+              setSelected(fresh);
+              setRows((list) => list.map((r) => (r.id === fresh.id ? fresh : r)));
+            }
+          } catch {
+            fetchList(page, activeTab, searchTerm, selectedCompany);
+          }
         }}
       />
 
