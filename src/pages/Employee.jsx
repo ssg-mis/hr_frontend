@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { api } from '../lib/api';
+import { fmtDob } from '../lib/dob';
 import CanteenQrCard from '../components/CanteenQrCard';
 import EmployeeDocumentsPanel from '../components/EmployeeDocumentsPanel';
 import useAuthStore from '../store/authStore';
@@ -223,7 +224,7 @@ const DetailModal = ({ employee, onClose, onUpdated }) => {
     { label: 'Father\'s Name', value: employee.fatherName, icon: Users },
     { label: 'Gender', value: fmtGender(employee.gender), icon: null },
     { label: 'Blood Group', value: fmtBloodGroup(employee.bloodGroup), icon: null },
-    { label: 'Date of Birth', value: fmtDate(employee.dob), icon: Calendar },
+    { label: 'Date of Birth', value: fmtDob(employee.dob), icon: Calendar },
     { label: 'Marital Status', value: employee.maritalStatus || '—', icon: null },
     { label: 'Qualification', value: employee.qualification, icon: Briefcase },
     { label: 'Company Branch', value: employee.branchName ? `${employee.branchName}${employee.branchAddress ? ` (${employee.branchAddress})` : ''}` : '—', icon: Building2 },
@@ -478,7 +479,7 @@ const Employee = () => {
         const fName = emp.fatherName || '—';
         const gender = fmtGender(emp.gender);
         const blood = fmtBloodGroup(emp.bloodGroup);
-        const dob = fmtDate(emp.dob);
+        const dob = fmtDob(emp.dob);
         const marital = emp.maritalStatus || '—';
         const qual = emp.qualification || '—';
         const branch = emp.branchName || '—';
