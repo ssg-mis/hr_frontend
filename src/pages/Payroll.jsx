@@ -725,7 +725,9 @@ const Payroll = () => {
           .filter(Boolean)
       )
     );
-    const autoHolidayOtHrs = holidayWorkedDates.length * 8;
+    // + approved OT requests of the period (attendance sessions carry them as approvedOtMinutes)
+    const approvedOtHrs = Math.round((empAtt.reduce((sum, a) => sum + (Number(a.approvedOtMinutes) || 0), 0) / 60) * 100) / 100;
+    const autoHolidayOtHrs = holidayWorkedDates.length * 8 + approvedOtHrs;
     const hourlyRate = (grossTotal > 0 && currentPeriodDays > 0) ? (grossTotal / (currentPeriodDays * 8)) : 0;
     const autoHolidayOtAmount = Math.round(autoHolidayOtHrs * hourlyRate);
 
@@ -1080,7 +1082,9 @@ const Payroll = () => {
             .filter(Boolean)
         )
       );
-      const autoHolidayOtHrs = holidayWorkedDates.length * 8;
+      // + approved OT requests of the period (attendance sessions carry them as approvedOtMinutes)
+      const approvedOtHrs = Math.round((empAttRecords.reduce((sum, a) => sum + (Number(a.approvedOtMinutes) || 0), 0) / 60) * 100) / 100;
+      const autoHolidayOtHrs = holidayWorkedDates.length * 8 + approvedOtHrs;
       // Overtime calculated on GROSS TOTAL:
       const hourlyRate = (grossTotal > 0 && daysInPeriod > 0) ? (grossTotal / (daysInPeriod * 8)) : 0;
       const autoHolidayOtAmount = Math.round(autoHolidayOtHrs * hourlyRate);
