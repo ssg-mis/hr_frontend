@@ -37,6 +37,19 @@ const formatPunch = (punch, workDate) => {
   return workDate && d !== istDate(workDate) ? `${time} (+1)` : time;
 };
 
+// Actual working time between punch in and punch out ("YYYY-MM-DD HH:MM[:SS]", night shifts included)
+const punchMinutes = (punch) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(punch || ""));
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) / 60000 : null;
+};
+const formatWorked = (punchIn, punchOut) => {
+  const a = punchMinutes(punchIn);
+  const b = punchMinutes(punchOut);
+  if (a == null || b == null || b <= a) return null;
+  const mins = Math.round(b - a);
+  return `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}m`;
+};
+
 const OvertimeManagement = () => {
   const { user, isAdmin, isHR, isHOD } = useAuthStore();
   const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: IST });
@@ -507,6 +520,7 @@ const OvertimeManagement = () => {
                   <th className="py-3 px-4">Work Date</th>
                   <th className="py-3 px-4 text-center">Punch In</th>
                   <th className="py-3 px-4 text-center">Punch Out</th>
+                  <th className="py-3 px-4 text-center">Working Hours</th>
                   <th className="py-3 px-4 text-center">Time Slot</th>
                   <th className="py-3 px-4 text-center">Hours</th>
                   <th className="py-3 px-4">Reason / Work</th>
@@ -616,6 +630,9 @@ const OvertimeManagement = () => {
                       </td>
                       <td className="py-3 px-4 text-center font-mono text-rose-700 whitespace-nowrap">
                         {punchOutText || <span className="text-gray-300">—</span>}
+                      </td>
+                      <td className="py-3 px-4 text-center font-mono font-semibold text-gray-800 whitespace-nowrap" title="Punch out − punch in">
+                        {formatWorked(req.punchIn, req.punchOut) || <span className="text-gray-300">—</span>}
                       </td>
                       <td className="py-3 px-4 text-center font-mono text-gray-600 whitespace-nowrap">
                         {startFormatted} – {endFormatted}
