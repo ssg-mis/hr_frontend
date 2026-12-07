@@ -63,6 +63,9 @@ const LeavePolicy = () => {
     const [editingAllowed, setEditingAllowed] = useState(null); // leaveCode being edited
     const [allowedValue, setAllowedValue] = useState('');
     const [savingAllowed, setSavingAllowed] = useState(false);
+    const [editingNl, setEditingNl] = useState(null); // 'opening' | 'consumed' | 'balance'
+    const [nlValue, setNlValue] = useState('');
+    const [savingNl, setSavingNl] = useState(false);
 
     const isFirstRunSearch = React.useRef(true);
 
@@ -215,6 +218,7 @@ const LeavePolicy = () => {
 
     const closeManageLeaves = () => {
         setEditingAllowed(null);
+        setEditingNl(null);
         setManagingEmp(null);
         setEditingEntry(null);
     };
@@ -242,6 +246,30 @@ const LeavePolicy = () => {
             toast.error(error.message || 'Failed to update allowed days');
         } finally {
             setSavingAllowed(false);
+        }
+    };
+
+    // Edit this employee's Normal Leave: Opening, Consumed or Balance (Balance = Opening - Consumed)
+    const saveNl = async (field, value) => {
+        const n = Number(value);
+        if (value === '' || !Number.isInteger(n) || n < 0 || n > 365) {
+            toast.error('Enter a whole number between 0 and 365');
+            return;
+        }
+        setSavingNl(true);
+        try {
+            await api.put(`/leaves/balance/${managingEmp.employeeId}`, {
+                year: Number(selectedYear),
+                leaveCode: 'NL',
+                [field]: n,
+            });
+            toast.success(`NL ${field} updated`);
+            setEditingNl(null);
+            fetchLeaveSummary();
+        } catch (error) {
+            toast.error(error.message || 'Failed to update Normal Leave');
+        } finally {
+            setSavingNl(false);
         }
     };
 
@@ -930,12 +958,34 @@ const LeavePolicy = () => {
                                         <div className="rounded-lg border border-emerald-100 bg-emerald-50/40 p-3">
                                             <p className="text-xs font-bold text-emerald-700 uppercase" title="Normal Leave">NL</p>
                                             <div className="mt-2 space-y-0.5 text-xs text-gray-600">
-                                                <div className="flex justify-between"><span>Opening</span><span className="font-semibold text-gray-800">{nl.limit}</span></div>
-                                                <div className="flex justify-between"><span>Consumed</span><span className="font-semibold text-gray-800">{nl.taken}</span></div>
-                                                <div className="flex justify-between border-t border-emerald-100 pt-0.5">
-                                                    <span>Balance</span>
-                                                    <span className={`font-bold ${bal < 0 ? 'text-red-600' : 'text-green-600'}`}>{bal}</span>
-                                                </div>
+                                                {[
+                                                    { key: 'opening', label: 'Opening', value: Number(nl.limit), cls: 'font-semibold text-gray-800' },
+                                                    { key: 'consumed', label: 'Consumed', value: Number(nl.taken), cls: 'font-semibold text-gray-800' },
+                                                    { key: 'balance', label: 'Balance', value: bal, cls: `font-bold ${bal < 0 ? 'text-red-600' : 'text-green-600'}`, rowCls: 'border-t border-emerald-100 pt-0.5' },
+                                                ].map((f) => (
+                                                    <div key={f.key} className={`flex justify-between items-center ${f.rowCls || ''}`}>
+                                                        <span>{f.label}</span>
+                                                        {editingNl === f.key ? (
+                                                            <span className="flex items-center gap-1">
+                                                                <input
+                                                                    type="number" min="0" max="365" autoFocus
+                                                                    value={nlValue}
+                                                                    onChange={(e) => setNlValue(e.target.value)}
+                                                                    onKeyDown={(e) => { if (e.key === 'Enter') saveNl(f.key, nlValue); if (e.key === 'Escape') setEditingNl(null); }}
+                                                                    className="w-14 border border-gray-300 rounded px-1 py-0.5 text-right bg-white text-gray-800"
+                                                                />
+                                                                <button onClick={() => saveNl(f.key, nlValue)} disabled={savingNl} title="Save" className="text-green-600 hover:bg-green-50 rounded p-0.5 disabled:opacity-50"><Check size={14} /></button>
+                                                                <button onClick={() => setEditingNl(null)} disabled={savingNl} title="Cancel" className="text-gray-500 hover:bg-gray-100 rounded p-0.5"><X size={14} /></button>
+                                                            </span>
+                                                        ) : (
+                                                            <span className="flex items-center gap-1">
+                                                                <span className={f.cls}>{f.value}</span>
+                                                                <button onClick={() => { setEditingNl(f.key); setNlValue(String(Math.max(0, f.value))); }} title={`Edit NL ${f.label.toLowerCase()}`} className="text-emerald-600 hover:bg-emerald-100 rounded p-0.5"><Pencil size={12} /></button>
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                                {editingNl && <p className="text-[10px] text-gray-500 pt-0.5">Balance = Opening − Consumed</p>}
                                             </div>
                                         </div>
                                     );
