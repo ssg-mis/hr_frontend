@@ -83,7 +83,10 @@ const OvertimeManagement = () => {
     role: null, // "HOD" | "HR"
     action: null, // "APPROVE" | "REJECT"
     comment: "",
+    bulk: null, // [{ id, role }] when approving/rejecting several selected requests at once
   });
+  const [processingApproval, setProcessingApproval] = useState(false);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
 
   // Overtime Form State
   const [formData, setFormData] = useState({
@@ -367,11 +370,69 @@ const OvertimeManagement = () => {
     }
   };
 
+  // Which approval stage this user can act on for a request ("HOD" | "HR" | null) — same rules as the row buttons
+  const stageFor = (req) => {
+    const isOwnRequest = Number(req.employeeId) === Number(user?.employeeId) || req.biometricEmployeeCode === user?.biometricEmployeeCode;
+    // Server says whether this user is the HOD who approves this request (assigned or department HOD)
+    // Admin has full access: approves/rejects both the HOD and the HR stage of any request
+    const canHodApprove = (isAdmin && req.status === "Pending HOD") || (typeof req.canHodAct === "boolean"
+      ? req.canHodAct
+      : isHOD && req.status === "Pending HOD" && !isOwnRequest);
+    if (canHodApprove) return "HOD";
+    if ((isHR || isAdmin) && req.status === "Pending HR" && (isAdmin || !isOwnRequest)) return "HR";
+    return null;
+  };
+
+  // Bulk selection: only requests visible with the current filters that this user can act on
+  const selectableRequests = useMemo(() => filteredRequests.filter(r => stageFor(r)), [filteredRequests, user, isAdmin, isHR, isHOD]);
+  const selectedRequests = selectableRequests.filter(r => selectedIds.has(r.id));
+  const allSelected = selectableRequests.length > 0 && selectedRequests.length === selectableRequests.length;
+  const toggleSelect = (id) => setSelectedIds(prev => {
+    const next = new Set(prev);
+    next.has(id) ? next.delete(id) : next.add(id);
+    return next;
+  });
+  const toggleSelectAll = () => setSelectedIds(allSelected ? new Set() : new Set(selectableRequests.map(r => r.id)));
+  const openBulkModal = (action) => setApprovalModal({
+    isOpen: true, requestId: null, role: null, action, comment: "",
+    bulk: selectedRequests.map(r => ({ id: r.id, role: stageFor(r) })),
+  });
+  const closeApprovalModal = () => setApprovalModal({ isOpen: false, requestId: null, role: null, action: null, comment: "", bulk: null });
+
+  // Approve / reject all selected requests, one by one through the same endpoints as a single approval
+  const handleBulkApproval = async () => {
+    const { bulk, action, comment } = approvalModal;
+    const label = action === "APPROVE" ? "approv" : "reject";
+    setProcessingApproval(true);
+    const toastId = toast.loading(`Processing ${bulk.length} request(s)...`);
+    let done = 0;
+    const failed = [];
+    for (const item of bulk) {
+      try {
+        await api.patch(`/compensation/${item.id}/${item.role === "HOD" ? "hod" : "hr"}-approval`, { action, comment: comment || undefined });
+        done++;
+      } catch (err) {
+        const req = requests.find(r => r.id === item.id);
+        failed.push(`${req?.compensationNumber || `OT-${item.id}`}: ${err.message || "failed"}`);
+      }
+    }
+    toast.dismiss(toastId);
+    if (done) toast.success(`${done} request(s) ${label}ed successfully!`);
+    if (failed.length) toast.error(`${failed.length} failed — ${failed.slice(0, 3).join("; ")}${failed.length > 3 ? "…" : ""}`, { duration: 8000 });
+    setProcessingApproval(false);
+    setSelectedIds(new Set());
+    closeApprovalModal();
+    loadData();
+  };
+
   // Process Approval / Rejection
   const handleProcessApproval = async () => {
+    if (processingApproval) return;
+    if (approvalModal.bulk?.length) return handleBulkApproval();
     const { requestId, role, action, comment } = approvalModal;
     if (!requestId || !role || !action) return;
 
+    setProcessingApproval(true);
     const toastId = toast.loading(`Processing ${action === "APPROVE" ? "approval" : "rejection"}...`);
     try {
       const endpoint = role === "HOD" 
@@ -386,13 +447,15 @@ const OvertimeManagement = () => {
       if (res.success || res.data) {
         toast.dismiss(toastId);
         toast.success(`Request ${action === "APPROVE" ? "Approved" : "Rejected"} successfully!`);
-        setApprovalModal({ isOpen: false, requestId: null, role: null, action: null, comment: "" });
+        closeApprovalModal();
         loadData();
       }
     } catch (err) {
       toast.dismiss(toastId);
       console.error("Approval error:", err);
       toast.error(err.message || "Approval action failed");
+    } finally {
+      setProcessingApproval(false);
     }
   };
 
@@ -496,6 +559,35 @@ const OvertimeManagement = () => {
         </div>
       </div>
 
+      {/* Bulk action bar (shown when OT requests are ticked) */}
+      {selectedRequests.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-indigo-50 border border-indigo-200 px-4 py-3 rounded-2xl">
+          <span className="text-sm font-semibold text-indigo-900">
+            {selectedRequests.length} request(s) selected
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => openBulkModal("APPROVE")}
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+            >
+              <Check size={14} /> Approve Selected
+            </button>
+            <button
+              onClick={() => openBulkModal("REJECT")}
+              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm"
+            >
+              <X size={14} /> Reject Selected
+            </button>
+            <button
+              onClick={() => setSelectedIds(new Set())}
+              className="px-3 py-2 text-xs font-medium text-gray-600 hover:bg-white rounded-xl"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Table Panel */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
         {loading ? (
@@ -516,7 +608,20 @@ const OvertimeManagement = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-gray-50 border-b border-gray-200 text-gray-600 uppercase font-semibold text-[11px] tracking-wider sticky top-0 z-20">
                 <tr>
-                  <th className="sticky left-0 z-20 bg-gray-50 py-3 px-4 shadow-[1px_0_0_#e5e7eb]">Actions</th>
+                  <th className="sticky left-0 z-20 bg-gray-50 py-3 px-4 shadow-[1px_0_0_#e5e7eb]">
+                    <div className="flex items-center gap-2">
+                      {selectableRequests.length > 0 && (
+                        <input
+                          type="checkbox"
+                          checked={allSelected}
+                          onChange={toggleSelectAll}
+                          className="w-4 h-4 accent-indigo-600 cursor-pointer"
+                          title="Select all requests you can approve/reject"
+                        />
+                      )}
+                      Actions
+                    </div>
+                  </th>
                   <th className="py-3 px-4">OT Ref.</th>
                   <th className="py-3 px-4">Employee</th>
                   <th className="py-3 px-4">Department</th>
@@ -541,15 +646,11 @@ const OvertimeManagement = () => {
                   const startFormatted = req.startDate ? new Date(req.startDate).toLocaleTimeString("en-IN", { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: IST }) : "—";
                   const endFormatted = req.endDate ? new Date(req.endDate).toLocaleTimeString("en-IN", { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: IST }) : "—";
 
-                  const isEmpHOD = isHOD; // HOD stage: only the department HOD (backend enforces the department)
                   const isEmpHR = isHR || isAdmin;
                   const isOwnRequest = Number(req.employeeId) === Number(user?.employeeId) || req.biometricEmployeeCode === user?.biometricEmployeeCode;
-                  // Server says whether this user is the HOD who approves this request (assigned or department HOD)
-                  // Admin has full access: approves/rejects both the HOD and the HR stage of any request
-                  const canHodApprove = (isAdmin && req.status === "Pending HOD") || (typeof req.canHodAct === "boolean"
-                    ? req.canHodAct
-                    : isEmpHOD && req.status === "Pending HOD" && !isOwnRequest);
-                  const canHrApprove = isEmpHR && req.status === "Pending HR" && (isAdmin || !isOwnRequest);
+                  const stage = stageFor(req);
+                  const canHodApprove = stage === "HOD";
+                  const canHrApprove = stage === "HR";
                   const canHrEdit = isEmpHR && (isAdmin || !isOwnRequest);
                   const punchInText = formatPunch(req.punchIn, req.workDate);
                   const punchOutText = formatPunch(req.punchOut, req.workDate);
@@ -558,17 +659,27 @@ const OvertimeManagement = () => {
                     <tr key={req.id} className="group hover:bg-gray-50 transition-colors">
                       <td className="sticky left-0 z-10 bg-white group-hover:bg-gray-50 py-3 px-4 whitespace-nowrap shadow-[1px_0_0_#e5e7eb]">
                         <div className="flex items-center gap-1.5">
+                          {selectableRequests.length > 0 && (
+                            <input
+                              type="checkbox"
+                              checked={!!stage && selectedIds.has(req.id)}
+                              disabled={!stage}
+                              onChange={() => toggleSelect(req.id)}
+                              className="w-4 h-4 mr-1 accent-indigo-600 cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
+                              title={stage ? `Select for bulk ${stage} approval` : "Nothing to approve here"}
+                            />
+                          )}
                           {canHodApprove && (
                             <>
                               <button
-                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HOD", action: "APPROVE", comment: "" })}
+                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HOD", action: "APPROVE", comment: "", bulk: null })}
                                 className="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg transition-colors"
                                 title="HOD Approve"
                               >
                                 <Check size={14} />
                               </button>
                               <button
-                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HOD", action: "REJECT", comment: "" })}
+                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HOD", action: "REJECT", comment: "", bulk: null })}
                                 className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition-colors"
                                 title="HOD Reject"
                               >
@@ -580,14 +691,14 @@ const OvertimeManagement = () => {
                           {canHrApprove && (
                             <>
                               <button
-                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HR", action: "APPROVE", comment: "" })}
+                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HR", action: "APPROVE", comment: "", bulk: null })}
                                 className="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg transition-colors"
                                 title="HR Final Approve"
                               >
                                 <Check size={14} />
                               </button>
                               <button
-                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HR", action: "REJECT", comment: "" })}
+                                onClick={() => setApprovalModal({ isOpen: true, requestId: req.id, role: "HR", action: "REJECT", comment: "", bulk: null })}
                                 className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg transition-colors"
                                 title="HR Reject"
                               >
@@ -957,10 +1068,17 @@ const OvertimeManagement = () => {
                 )}
                 <div>
                   <h3 className="text-base font-bold text-gray-900">
-                    {approvalModal.action === "APPROVE" ? "Approve" : "Reject"} Overtime Request
+                    {approvalModal.action === "APPROVE" ? "Approve" : "Reject"} {approvalModal.bulk?.length
+                      ? `${approvalModal.bulk.length} Overtime Requests`
+                      : "Overtime Request"}
                   </h3>
                   <p className="text-xs text-gray-500">
-                    Acting as {approvalModal.role === "HOD" ? "Department HOD" : "HR Administrator"}
+                    {approvalModal.bulk?.length
+                      ? [
+                          approvalModal.bulk.filter(b => b.role === "HOD").length && `${approvalModal.bulk.filter(b => b.role === "HOD").length} at HOD stage`,
+                          approvalModal.bulk.filter(b => b.role === "HR").length && `${approvalModal.bulk.filter(b => b.role === "HR").length} at HR stage`,
+                        ].filter(Boolean).join(" · ")
+                      : `Acting as ${approvalModal.role === "HOD" ? "Department HOD" : "HR Administrator"}`}
                   </p>
                 </div>
               </div>
@@ -979,21 +1097,23 @@ const OvertimeManagement = () => {
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setApprovalModal({ isOpen: false, requestId: null, role: null, action: null, comment: "" })}
-                  className="px-4 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-xl transition-colors"
+                  onClick={closeApprovalModal}
+                  disabled={processingApproval}
+                  className="px-4 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-xl transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleProcessApproval}
-                  className={`px-5 py-2 text-xs font-semibold text-white rounded-xl shadow-sm transition-all ${
+                  disabled={processingApproval}
+                  className={`px-5 py-2 text-xs font-semibold text-white rounded-xl shadow-sm transition-all disabled:opacity-60 ${
                     approvalModal.action === "APPROVE"
                       ? "bg-emerald-600 hover:bg-emerald-700"
                       : "bg-rose-600 hover:bg-rose-700"
                   }`}
                 >
-                  Confirm {approvalModal.action === "APPROVE" ? "Approval" : "Rejection"}
+                  {processingApproval ? "Processing..." : `Confirm ${approvalModal.action === "APPROVE" ? "Approval" : "Rejection"}`}
                 </button>
               </div>
             </div>
