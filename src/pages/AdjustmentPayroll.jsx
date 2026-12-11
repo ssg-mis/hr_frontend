@@ -4,10 +4,11 @@ import { SlidersHorizontal, Save, Search, AlertTriangle, RotateCcw, Undo2, Trash
 import toast from 'react-hot-toast';
 import adjustmentPayrollApi from '../features/adjustment-payroll/adjustmentPayroll.api';
 import { applyEdit, revertCell, resetRow, fromDbRow, setAdjustedGross, setAdvRate, monthlyAdvOf } from '../features/adjustment-payroll/adjustmentPayroll.utils';
+import { fmtDateTime as fmtDateTimeDMY } from '../lib/dateFormat';
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 const fmtMoney = (n) => Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+const fmtDateTime = (d) => (d ? fmtDateTimeDMY(d) : '—');
 const PAGE_SIZE = 50;
 
 // Column definitions — same order as the Payroll A–Z table.

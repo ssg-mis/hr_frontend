@@ -33,6 +33,7 @@ import toast from "react-hot-toast";
 import api from "../lib/api";
 import useAuthStore from "../store/authStore";
 import HodInfo, { HodLabel } from "../components/HodInfo";
+import { fmtDateTime } from '../lib/dateFormat';
 
 const GatePassManagement = () => {
   const user = useAuthStore((state) => state.user);
@@ -336,13 +337,7 @@ const GatePassManagement = () => {
   const formatDateTime = (dateStr) => {
     if (!dateStr) return "-";
     const d = new Date(dateStr);
-    return d.toLocaleString([], {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    return fmtDateTime(d);
   };
 
   const getStatusBadge = (status) => {

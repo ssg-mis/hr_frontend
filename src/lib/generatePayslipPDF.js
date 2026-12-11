@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { fmtDate } from './dateFormat';
 
 // Helper to safely invoke autoTable regardless of environment
 const applyAutoTable = (doc, options) => {
@@ -191,7 +192,7 @@ const drawPayslip = (doc, data, startY = 10) => {
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(100, 100, 100);
   doc.text('This is a system-generated payslip and does not require a physical signature.', 14, footerY);
-  doc.text(`Generated Date: ${new Date().toLocaleDateString('en-IN')}`, 14, footerY + 6);
+  doc.text(`Generated Date: ${fmtDate(new Date())}`, 14, footerY + 6);
 
   doc.setTextColor(0, 0, 0);
   doc.setFont('helvetica', 'bold');

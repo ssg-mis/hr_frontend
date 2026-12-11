@@ -3,6 +3,7 @@ import { Search, Calendar, User, FileText, Info, Users, UserCheck, UserX, Clock,
 import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
 import { api } from '../lib/api';
+import { fmtDate } from '../lib/dateFormat';
 
 // Local YYYY-MM-DD for <input type="date">
 const toDateInput = (d) => {
@@ -98,7 +99,7 @@ const LeavePolicy = () => {
             const holidayData = await api.get('/calendar');
             const realHolidays = holidayData.success ? holidayData.data.filter(ev => ev.type === 'holiday') : [];
             setHolidays(realHolidays.map(h => ({
-                date: new Date(h.date).toLocaleDateString('en-GB'),
+                date: fmtDate(h.date),
                 day: new Date(h.date).toLocaleDateString('en-US', { weekday: 'long' }),
                 name: h.title
             })));
@@ -364,7 +365,7 @@ const LeavePolicy = () => {
     };
 
     const deleteEntry = async (entry) => {
-        const range = `${new Date(entry.startDate).toLocaleDateString('en-GB')} – ${new Date(entry.endDate).toLocaleDateString('en-GB')}`;
+        const range = `${fmtDate(entry.startDate)} – ${fmtDate(entry.endDate)}`;
         if (!window.confirm(`Delete ${entry.leaveCode} leave (${range}) for ${managingEmp.name}? This cannot be undone.`)) return;
         try {
             await api.delete(`/leaves/${entry.id}`);
@@ -1048,8 +1049,8 @@ const LeavePolicy = () => {
                                                 </tr>
                                             ) : (
                                                 <tr key={entry.id} className="text-gray-700">
-                                                    <td className="px-4 py-2 whitespace-nowrap">{new Date(entry.startDate).toLocaleDateString('en-GB')}</td>
-                                                    <td className="px-4 py-2 whitespace-nowrap">{new Date(entry.endDate).toLocaleDateString('en-GB')}</td>
+                                                    <td className="px-4 py-2 whitespace-nowrap">{fmtDate(entry.startDate)}</td>
+                                                    <td className="px-4 py-2 whitespace-nowrap">{fmtDate(entry.endDate)}</td>
                                                     <td className="px-4 py-2 whitespace-nowrap font-medium">{entry.leaveCode}</td>
                                                     <td className="px-4 py-2 whitespace-nowrap">
                                                         <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${LEAVE_STATUS_STYLES[entry.status] || 'bg-gray-100 text-gray-700'}`}>{entry.status}</span>

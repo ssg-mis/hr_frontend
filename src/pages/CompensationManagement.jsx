@@ -22,6 +22,7 @@ import toast from "react-hot-toast";
 import api from "../lib/api";
 import useAuthStore from "../store/authStore";
 import HodInfo, { useMyHod } from "../components/HodInfo";
+import { fmtDate } from '../lib/dateFormat';
 
 const CompensationManagement = () => {
   const { user, isAdmin, isHR, isHOD, isMyDepartment } = useAuthStore();
@@ -347,9 +348,9 @@ const CompensationManagement = () => {
                       </td>
                       <td className="py-3.5 px-4 text-slate-600">{item.departmentName || "—"}</td>
                       <td className="py-3.5 px-4 text-slate-600 font-medium whitespace-nowrap">
-                        {item.startDate ? new Date(item.startDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—"}
+                        {item.startDate ? fmtDate(item.startDate) : "—"}
                         {" to "}
-                        {item.endDate ? new Date(item.endDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—"}
+                        {item.endDate ? fmtDate(item.endDate) : "—"}
                       </td>
                       <td className="py-3.5 px-4 text-right font-medium text-slate-700">
                         {item.amount ? `₹${Number(item.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : "—"}
@@ -589,9 +590,9 @@ const CompensationManagement = () => {
                 <div className="flex justify-between">
                   <span className="text-slate-500">Date Range:</span>
                   <span className="font-medium">
-                    {selectedRequest.startDate ? new Date(selectedRequest.startDate).toLocaleDateString() : "—"}
+                    {selectedRequest.startDate ? fmtDate(selectedRequest.startDate) : "—"}
                     {" to "}
-                    {selectedRequest.endDate ? new Date(selectedRequest.endDate).toLocaleDateString() : "—"}
+                    {selectedRequest.endDate ? fmtDate(selectedRequest.endDate) : "—"}
                   </span>
                 </div>
                 <div className="flex justify-between">

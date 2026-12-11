@@ -6,6 +6,7 @@ import { HodLabel, ApprovalChainInfo } from '../components/HodInfo';
 import { api } from '../lib/api';
 import SearchableEmployeeSelect from '../components/SearchableEmployeeSelect';
 import NormalLeaveBalance from '../components/NormalLeaveBalance';
+import { fmtDate } from '../lib/dateFormat';
 
 const LeaveManagement = () => {
   const { user, isAdmin, isHR, isHOD } = useAuthStore();
@@ -428,7 +429,7 @@ const LeaveManagement = () => {
   const formatDate = (dateString) => {
     if (!dateString) return '-';
     const date = new Date(dateString);
-    return isNaN(date.getTime()) ? dateString : date.toLocaleDateString();
+    return isNaN(date.getTime()) ? dateString : fmtDate(date);
   };
 
   useEffect(() => {

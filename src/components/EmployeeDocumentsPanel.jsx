@@ -3,6 +3,7 @@ import { Upload, ExternalLink, Trash2, CheckCircle, XCircle, FileText } from 'lu
 import toast from 'react-hot-toast';
 import { uploadFile } from '../features/upload/upload.api';
 import { DOC_TYPES, employeeDocumentApi as docApi } from '../features/employeeDocument/employeeDocument.api';
+import { fmtDate } from '../lib/dateFormat';
 
 const STATUS_STYLE = {
   Pending: 'bg-amber-100 text-amber-800 border-amber-200',
@@ -82,7 +83,7 @@ const EmployeeDocumentsPanel = ({ mode = 'self', employeeId }) => {
     }
   };
 
-  const fmt = (d) => (d ? new Date(d).toLocaleDateString() : '');
+  const fmt = (d) => (d ? fmtDate(d) : '');
   const isExpired = (d) => d && new Date(d) < new Date();
 
   return (

@@ -11,10 +11,11 @@ import CanteenQrCard from '../components/CanteenQrCard';
 import EmployeeDocumentsPanel from '../components/EmployeeDocumentsPanel';
 import useAuthStore from '../store/authStore';
 import joiningFormApi from '../features/joining-form/joiningForm.api';
+import { fmtDate as fmtDateDMY } from '../lib/dateFormat';
 
 /* ─── helpers ─────────────────────────────────────────────────────── */
 const fmtDate = (d) =>
-  d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+  d ? fmtDateDMY(d) : '—';
 
 const fmtGender = (g) => {
   if (!g) return '—';

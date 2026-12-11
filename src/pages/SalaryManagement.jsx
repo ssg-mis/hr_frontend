@@ -3,6 +3,7 @@ import { Search, Plus, Check, X, ArrowUpRight, History, ShieldAlert, Users, Perc
 import toast from 'react-hot-toast';
 import { authFetch } from '../lib/api';
 import HodInfo, { HodLabel } from '../components/HodInfo';
+import { fmtDate, fmtDateTime } from '../lib/dateFormat';
 
 // Increments always start from the latest salary, even when the list shows an older month's rate
 const latestBase = (emp) => emp.latestBaseSalary ?? emp.baseSalary;
@@ -740,7 +741,7 @@ const SalaryManagement = () => {
                             {req.status === 'Pending HOD' && <HodLabel hodName={req.assignedHodName} hodCode={req.assignedHodCode} />}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 font-medium">
-                            {new Date(req.createdAt).toLocaleDateString()}
+                            {fmtDate(req.createdAt)}
                             {req.effectiveFrom && (
                               <span className="block text-[11px] font-semibold text-indigo-600">Effective: {formatEffectiveMonth(req.effectiveFrom)}</span>
                             )}
@@ -876,7 +877,7 @@ const SalaryManagement = () => {
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-medium text-slate-700">₹{Number(record.baseSalary).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-medium text-slate-700">₹{Number(record.allowanceSalary).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-bold text-slate-800">₹{total.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 font-medium">{new Date(record.changedAt).toLocaleString()}</td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500 font-medium">{fmtDateTime(record.changedAt)}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
                           <div>
                             <span className="font-semibold">{record.changeType}</span>
@@ -1216,7 +1217,7 @@ const SalaryManagement = () => {
                               {req.status === 'Pending HOD' && <HodLabel hodName={req.assignedHodName} hodCode={req.assignedHodCode} />}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-center text-xs text-slate-500 font-medium">
-                              {new Date(req.createdAt).toLocaleDateString()}
+                              {fmtDate(req.createdAt)}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
                               <div className="flex justify-center gap-1.5">
@@ -1359,7 +1360,7 @@ const SalaryManagement = () => {
                       advanceRecoveries.map((rec) => (
                         <tr key={rec.id} className="hover:bg-slate-50 transition-colors">
                           <td className="px-6 py-4 whitespace-nowrap text-xs text-slate-500 font-medium">
-                            {new Date(rec.recoveredAt).toLocaleString()}
+                            {fmtDateTime(rec.recoveredAt)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <div className="text-sm font-semibold text-slate-800">{rec.employeeName}</div>

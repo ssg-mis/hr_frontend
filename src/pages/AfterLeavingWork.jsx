@@ -4,8 +4,9 @@ import { Search, ClipboardCheck, CheckCircle, X, Wallet, Loader2 } from 'lucide-
 import toast from 'react-hot-toast';
 import { resignationApi } from '../features/resignation/resignation.api';
 import { employeeApi } from '../features/employee/employee.api';
+import { fmtDate as fmtDateDMY } from '../lib/dateFormat';
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : '—');
+const fmtDate = (d) => (d ? fmtDateDMY(d) : '—');
 
 const stageBadge = (stage) => {
   const style = {

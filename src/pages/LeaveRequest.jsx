@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import NormalLeaveBalance from '../components/NormalLeaveBalance';
 import { api } from '../lib/api';
 import SearchableEmployeeSelect from '../components/SearchableEmployeeSelect';
+import { fmtDate } from '../lib/dateFormat';
 
 const LeaveRequest = () => {
   const { user, isHOD, isAdmin, isHR } = useAuthStore();
@@ -239,7 +240,7 @@ const LeaveRequest = () => {
         days: calculateDays(leave.startDate, leave.endDate),
         status: leave.status,
         leaveType: leave.leaveType,
-        appliedDate: new Date(leave.createdAt).toLocaleDateString(),
+        appliedDate: fmtDate(leave.createdAt),
         hodName: leave.hodName,
         hodCode: leave.hodCode
       }));
@@ -536,10 +537,10 @@ const LeaveRequest = () => {
                       <tr key={request.id} className="hover:bg-gray-50">
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{request.leaveType}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {request.startDate}
+                          {fmtDate(request.startDate)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {request.endDate}
+                          {fmtDate(request.endDate)}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{request.days}</td>
                         <td className="px-6 py-4 text-sm text-gray-900 max-w-xs truncate">{request.reason}</td>
@@ -558,7 +559,7 @@ const LeaveRequest = () => {
                            {request.status === 'Pending HOD' && <HodLabel hodName={request.hodName} hodCode={request.hodCode} />}
                          </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                          {request.appliedDate}
+                          {fmtDate(request.appliedDate)}
                         </td>
                       </tr>
                     ))}

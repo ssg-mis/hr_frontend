@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Clock, CheckCircle, AlertCircle, Play, Square, Coffee, Moon, Calendar, History, ArrowRight } from "lucide-react";
 import toast from "react-hot-toast";
 import { authFetch } from '../lib/api';
+import { fmtDate } from '../lib/dateFormat';
 
 const AttendanceLogs = () => {
   const [employee, setEmployee] = useState(null);
@@ -161,7 +162,8 @@ const AttendanceLogs = () => {
   };
 
   const formatDate = (dateStr) => {
-    return new Date(dateStr).toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    const wd = new Date(dateStr).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'Asia/Kolkata' });
+    return `${wd}, ${fmtDate(dateStr)}`;
   };
 
   const currentState = getCurrentState();
@@ -356,7 +358,7 @@ const AttendanceLogs = () => {
                 {history.map((sess) => (
                   <tr key={sess.id} className="hover:bg-gray-50/50 transition duration-150">
                     <td className="px-6 py-4 text-sm font-semibold text-gray-800">
-                      {new Date(sess.workDate).toLocaleDateString([], { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })}
+                      {fmtDate(sess.workDate)}
                     </td>
                     <td className="px-6 py-4">
                       {sess.status === "Present" && (

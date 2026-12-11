@@ -18,6 +18,7 @@ import { pfCapForMonth, isPfOptedInForMonth } from "../lib/pfRules";
 import SalaryReportModal from "../components/SalaryReportModal";
 import * as XLSX from "xlsx";
 import ExcelJS from "exceljs";
+import { fmtDate } from '../lib/dateFormat';
 // Helper: Monthly allowance rate from the DB salary record (same source as the Salary page)
 const getDbAllowanceRate = (salRecord, fallback = 0) => {
   if (salRecord && salRecord.allowanceSalary != null) return Number(salRecord.allowanceSalary) || 0;
@@ -1454,7 +1455,7 @@ const Payroll = () => {
       }
       return selectedMonth;
     }
-    return `${startDate} to ${endDate}`;
+    return `${fmtDate(startDate)} to ${fmtDate(endDate)}`;
   };
 
   // Export: Directly loads and fills data into the provided Payroll Formate.xlsx template using ExcelJS
@@ -2094,7 +2095,7 @@ const Payroll = () => {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
       const periodStr = activeMode === "Monthly" ? selectedMonth : `${startDate} to ${endDate}`;
-      doc.text(`${targetCompanyAddress}  |  ${activeMode} Statutory Payroll Summary Sheet  |  Period: ${periodStr}  |  Generated: ${new Date().toLocaleDateString('en-IN')}`, 14, 18);
+      doc.text(`${targetCompanyAddress}  |  ${activeMode} Statutory Payroll Summary Sheet  |  Period: ${periodStr}  |  Generated: ${fmtDate(new Date())}`, 14, 18);
 
       const tableHeaders = [
         [

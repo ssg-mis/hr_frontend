@@ -8,6 +8,7 @@ import ExcelJS from "exceljs";
 import CanteenQrCard from '../components/CanteenQrCard';
 import { authFetch } from '../lib/api';
 import { fmtDob } from '../lib/dob';
+import { fmtDate as fmtDateDMY } from '../lib/dateFormat';
 
 const Avatar = ({ name, size = "md" }) => {
   const initials = (name || "?").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
@@ -23,14 +24,8 @@ const Avatar = ({ name, size = "md" }) => {
 
 const fmtDate = (d) => {
   if (!d) return '—';
-  if (typeof d === 'string' && d.includes('-') && !d.includes('T')) {
-    const [y, m, day] = d.split('-').map(Number);
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return `${String(day).padStart(2, '0')} ${months[(m || 1) - 1]} ${y}`;
-  }
-  const dateObj = new Date(d);
-  if (isNaN(dateObj.getTime())) return '—';
-  return dateObj.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+  if (isNaN(new Date(d).getTime())) return '—';
+  return fmtDateDMY(d);
 };
 
 const employeeStatusBadge = (status) => {
@@ -920,7 +915,7 @@ const AttendanceDashboard = () => {
       worksheet.mergeCells("A2:K2");
       const subtitleCell = worksheet.getCell("A2");
       const searchNote = searchTerm ? ` | Search: "${searchTerm}"` : "";
-      subtitleCell.value = `Period: ${filterFrom} to ${filterTo} | Total Records: ${filteredSummaryList.length}${searchNote} | Generated: ${new Date().toLocaleDateString("en-IN")}`;
+      subtitleCell.value = `Period: ${filterFrom} to ${filterTo} | Total Records: ${filteredSummaryList.length}${searchNote} | Generated: ${fmtDateDMY(new Date())}`;
       subtitleCell.font = { name: "Calibri", size: 9, italic: true, color: { argb: "FF334155" } };
       subtitleCell.fill = {
         type: "pattern",
@@ -1921,7 +1916,7 @@ const AttendanceDashboard = () => {
                 <div className="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-4">
                   <h4 className="text-xs font-bold text-indigo-700 uppercase tracking-wider mb-3 flex items-center gap-1.5">
                     <Clock size={14} />
-                    <span>Today's Attendance Summary ({selectedDate})</span>
+                    <span>Today's Attendance Summary ({fmtDateDMY(selectedDate)})</span>
                   </h4>
                   <div className="grid grid-cols-2 gap-3 text-sm">
                     <div className="bg-white p-2.5 rounded-xl border border-indigo-55 shadow-sm">

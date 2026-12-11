@@ -6,6 +6,7 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Toolti
 import useAuthStore from '../store/authStore';
 import { generateCanteenQrPdf } from '../lib/generateCanteenQrPdf';
 import NoDuesRequests from '../features/resignation/NoDuesRequests';
+import { fmtDate, fmtDateTime } from '../lib/dateFormat';
 
 const CanteenDashboard = () => {
   const user = useAuthStore((state) => state.user);
@@ -245,7 +246,7 @@ const CanteenDashboard = () => {
       Number(log.price).toFixed(2),
       Number(log.companyPrice || 0).toFixed(2),
       (Number(log.price) + Number(log.companyPrice || 0)).toFixed(2),
-      new Date(log.servedAt).toLocaleString()
+      fmtDateTime(log.servedAt)
     ]);
 
     const csvContent = "data:text/csv;charset=utf-8," 
@@ -697,7 +698,7 @@ const CanteenDashboard = () => {
                             <td className="px-6 py-4 font-medium text-gray-900">{log.employeeName}</td>
                             <td className="px-6 py-4 text-gray-650">{log.mealName}</td>
                             <td className="px-6 py-4 text-center text-xs text-gray-500">
-                              {new Date(log.servedAt).toLocaleString()}
+                              {fmtDateTime(log.servedAt)}
                             </td>
                             <td className="px-6 py-4 text-right font-bold text-indigo-600">₹{Number(log.price).toFixed(2)}</td>
                             <td className="px-6 py-4 text-right font-bold text-emerald-600">₹{Number(log.companyPrice || 0).toFixed(2)}</td>
@@ -778,7 +779,7 @@ const CanteenDashboard = () => {
                       <td className="px-6 py-4 text-right font-bold text-emerald-600">₹{Number(meal.companyPrice || 0).toFixed(2)}</td>
                       <td className="px-6 py-4 text-right font-extrabold text-gray-900">₹{(Number(meal.price) + Number(meal.companyPrice || 0)).toFixed(2)}</td>
                       <td className="px-6 py-4 text-center text-xs text-gray-500">
-                        {new Date(meal.updatedAt).toLocaleDateString()}
+                        {fmtDate(meal.updatedAt)}
                       </td>
                       <td className="px-6 py-4 text-right space-x-2">
                         <button

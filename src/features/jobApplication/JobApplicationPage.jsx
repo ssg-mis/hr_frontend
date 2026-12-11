@@ -6,6 +6,7 @@ import { vacancyApi } from '../vacancy/vacancy.api';
 import { jobApplicationApi } from './jobApplication.api';
 import { uploadFile } from '../upload/upload.api';
 import { departmentApi } from '../department/department.api';
+import { fmtDate } from '../../lib/dateFormat';
 
 const getMaxDobDate = () => {
   const date = new Date();
@@ -217,7 +218,7 @@ const JobApplicationPage = () => {
     </span>
   );
 
-  const formatDate = (value) => (value ? new Date(value).toLocaleDateString() : '—');
+  const formatDate = (value) => (value ? fmtDate(value) : '—');
 
   const detailFields = [
     {

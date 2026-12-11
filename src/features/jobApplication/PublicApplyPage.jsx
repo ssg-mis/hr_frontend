@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { vacancyApi } from '../vacancy/vacancy.api';
 import { jobApplicationApi } from './jobApplication.api';
 import { uploadFile } from '../upload/upload.api';
+import { fmtDate } from '../../lib/dateFormat';
 
 const PHONE_REGEX = /^\d{10}$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -304,7 +305,7 @@ const PublicApplyPage = () => {
             </div>
             <div className="flex items-center space-x-2">
               <Calendar size={14} className="text-indigo-300" />
-              <span>Apply before: {vacancy.completionDate ? new Date(vacancy.completionDate).toLocaleDateString() : '—'}</span>
+              <span>Apply before: {vacancy.completionDate ? fmtDate(vacancy.completionDate) : '—'}</span>
             </div>
           </div>
         </div>

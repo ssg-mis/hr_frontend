@@ -37,15 +37,12 @@ import {
 } from 'lucide-react';
 import { api } from '../lib/api';
 import useAuthStore from '../store/authStore';
+import { fmtDate as fmtDateDMY } from '../lib/dateFormat';
 
 /* ─── helpers ─────────────────────────────────────────────────── */
 const fmtDate = (d) =>
   d
-    ? new Date(d).toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      })
+    ? fmtDateDMY(d)
     : '—';
 
 const fmtTime = (d) =>
@@ -405,12 +402,7 @@ const Dashboard = () => {
     return 'Good Evening';
   })();
 
-  const todayStr = new Date().toLocaleDateString('en-IN', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  const todayStr = `${new Date().toLocaleDateString('en-US', { weekday: 'long', timeZone: 'Asia/Kolkata' })}, ${fmtDateDMY(new Date())}`;
 
   if (loading) {
     return (

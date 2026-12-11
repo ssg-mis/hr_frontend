@@ -7,6 +7,7 @@ import { buildSnapshot, toDataUrl, resolveDefaultSettings, defaultLetterDetails 
 import { renderLetterToPdf } from './offerLetterPdf';
 import OfferLetterDocument from './OfferLetterDocument';
 import { uploadFile } from '../upload/upload.api';
+import { fmtDateTime as fmtDateTimeDMY } from '../../lib/dateFormat';
 
 // Sample candidate used by "Preview Format" (nothing is saved in this mode).
 const sampleApplication = (branch) => {
@@ -31,7 +32,7 @@ const sampleApplication = (branch) => {
   };
 };
 
-const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+const fmtDateTime = (d) => (d ? fmtDateTimeDMY(d) : '—');
 const PREVIEW_SCALE = 0.72;
 
 /** Preview, generate (PDF stored in the system) and re-download offer letters for one application. */

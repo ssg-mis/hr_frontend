@@ -5,6 +5,7 @@ import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { authFetch } from '../lib/api';
+import { fmtDate } from '../lib/dateFormat';
 
 
 const Attendance = () => {
@@ -80,7 +81,7 @@ const Attendance = () => {
     if (isNaN(d)) return punchTime;
     return (
       <div>
-        <div className="font-semibold text-gray-700">{d.toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' })}</div>
+        <div className="font-semibold text-gray-700">{fmtDate(d)}</div>
         <div className="text-xs text-gray-400">{d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true })}</div>
       </div>
     );
