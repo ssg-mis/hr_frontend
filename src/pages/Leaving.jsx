@@ -6,10 +6,11 @@ import { resignationApi } from '../features/resignation/resignation.api';
 import { employeeApi } from '../features/employee/employee.api';
 import useAuthStore from '../store/authStore';
 import { noDuesOf, handoverStatusOf, isSectionDone, NoDuesPill, HandoverPill, NO_DUES_STAGE_LABEL, inr } from '../features/resignation/noDues.utils';
+import { fmtDate as fmtDateDMY, fmtDateTime } from '../lib/dateFormat';
 
 const SECTION_LABEL = { canteen: 'Canteen', store: 'Store', accounts: 'Accounts (Advance / EMI)' };
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : '—');
+const fmtDate = (d) => (d ? fmtDateDMY(d) : '—');
 
 const stageBadge = (stage) => {
   const style = {
@@ -578,7 +579,7 @@ const Leaving = () => {
                               <ul className="list-disc list-inside text-gray-600">
                                 {storeItems.data.filter((it) => it.status === 'Closed').map((it, i) => (
                                   <li key={i}>
-                                    {it.productName} x{it.issuedQuantity} — returned {it.returnedAt ? new Date(it.returnedAt).toLocaleString() : ''}
+                                    {it.productName} x{it.issuedQuantity} — returned {it.returnedAt ? fmtDateTime(it.returnedAt) : ''}
                                     {it.returnRemarks && <span className="italic"> ("{it.returnRemarks}")</span>}
                                   </li>
                                 ))}

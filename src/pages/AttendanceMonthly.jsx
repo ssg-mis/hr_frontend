@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Search, Download, Calendar } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { authFetch } from '../lib/api';
+import { fmtDate } from '../lib/dateFormat';
 
 const AttendanceMonthly = () => {
   const [attendanceData, setAttendanceData] = useState([]);
@@ -90,7 +91,7 @@ const AttendanceMonthly = () => {
   const formatDate = (dateStr) => {
     if (!dateStr) return 'N/A';
     const d = new Date(dateStr);
-    return isNaN(d) ? dateStr : d.toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit' });
+    return isNaN(d) ? dateStr : fmtDate(d);
   };
 
   return (

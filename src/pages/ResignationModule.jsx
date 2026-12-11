@@ -6,6 +6,7 @@ import { resignationApi } from '../features/resignation/resignation.api';
 import { employeeApi } from '../features/employee/employee.api';
 import useAuthStore from '../store/authStore';
 import SearchableEmployeeSelect from '../components/SearchableEmployeeSelect';
+import { fmtDate as fmtDateDMY, fmtDateTime as fmtDateTimeDMY } from '../lib/dateFormat';
 
 const REASONS = [
   'Better Opportunity',
@@ -21,8 +22,8 @@ const REASONS = [
 const ACTIVE_STAGES = ['Requested', 'MeetingScheduled', 'NoticePeriod'];
 const RESOLVED_STAGES = ['Retained', 'Left', 'Clearance', 'Settlement', 'Relieved'];
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : '—');
-const fmtDateTime = (d) => (d ? new Date(d).toLocaleString() : '—');
+const fmtDate = (d) => (d ? fmtDateDMY(d) : '—');
+const fmtDateTime = (d) => (d ? fmtDateTimeDMY(d) : '—');
 
 const stageBadge = (stage) => {
   const style = {

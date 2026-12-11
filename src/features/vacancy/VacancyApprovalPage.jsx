@@ -5,6 +5,7 @@ import { vacancyApi } from './vacancy.api';
 import { departmentApi } from '../department/department.api';
 import { designationApi } from '../designation/designation.api';
 import useAuthStore from '../../store/authStore';
+import { fmtDate } from '../../lib/dateFormat';
 
 const VacancyApprovalPage = () => {
   const user = useAuthStore((state) => state.user);
@@ -242,7 +243,7 @@ const VacancyApprovalPage = () => {
                     <span className="text-xs font-semibold uppercase tracking-wider text-gray-400">Closure Date</span>
                   </div>
                   <p className="text-sm font-semibold text-gray-800">
-                    {reviewingVacancy.completionDate ? new Date(reviewingVacancy.completionDate).toLocaleDateString() : '—'}
+                    {reviewingVacancy.completionDate ? fmtDate(reviewingVacancy.completionDate) : '—'}
                   </p>
                 </div>
 
@@ -579,7 +580,7 @@ const VacancyApprovalPage = () => {
                         <span className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">{item.gender}</span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 font-medium">
-                        {item.completionDate ? new Date(item.completionDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
+                        {item.completionDate ? fmtDate(item.completionDate) : '—'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium">
                         {item.priority}

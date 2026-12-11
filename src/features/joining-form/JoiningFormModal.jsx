@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import joiningFormApi from './joiningForm.api';
 import { jobApplicationApi } from '../jobApplication/jobApplication.api';
 import JoiningFormPrintModal from './JoiningFormPrintModal';
+import { fmtDateTime } from '../../lib/dateFormat';
 
 export const RELATIONS = ['Father', 'Mother', 'Spouse', 'Son', 'Daughter', 'Brother', 'Sister', 'Other'];
 export const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -448,7 +449,7 @@ const JoiningFormModal = ({ application, onClose, onDone }) => {
         {v && (
           <div className="flex flex-wrap justify-between items-center gap-3 px-6 py-4 border-t border-gray-100 bg-gray-50/60 shrink-0">
             <div className="text-xs text-gray-500">
-              {payload?.form?.updatedAt && <>Last saved {new Date(payload.form.updatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}{payload.form.updatedBy ? ` by ${payload.form.updatedBy}` : ''}</>}
+              {payload?.form?.updatedAt && <>Last saved {fmtDateTime(payload.form.updatedAt)}{payload.form.updatedBy ? ` by ${payload.form.updatedBy}` : ''}</>}
             </div>
             <div className="flex flex-wrap gap-2">
               {isCompleted && (

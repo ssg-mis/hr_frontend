@@ -8,6 +8,7 @@ import api from "../lib/api";
 import useAuthStore from "../store/authStore";
 import { HodLabel, ApprovalChainInfo } from "../components/HodInfo";
 import SearchableEmployeeSelect from "../components/SearchableEmployeeSelect";
+import { fmtDate, fmtDateTime } from '../lib/dateFormat';
 
 const IST = "Asia/Kolkata";
 
@@ -535,7 +536,7 @@ const OvertimeManagement = () => {
               <tbody className="divide-y divide-gray-100">
                 {filteredRequests.map((req) => {
                   const workDateFormatted = req.workDate 
-                    ? new Date(req.workDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: IST })
+                    ? fmtDate(req.workDate)
                     : "—";
 
                   const startFormatted = req.startDate ? new Date(req.startDate).toLocaleTimeString("en-IN", { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: IST }) : "—";
@@ -1039,7 +1040,7 @@ const OvertimeManagement = () => {
                 <div>
                   <span className="text-gray-500 block">Work Date:</span>
                   <span className="font-semibold text-gray-900">
-                    {selectedRequest.workDate ? new Date(selectedRequest.workDate).toLocaleDateString("en-IN", { timeZone: IST }) : "—"}
+                    {selectedRequest.workDate ? fmtDate(selectedRequest.workDate) : "—"}
                   </span>
                 </div>
                 <div>
@@ -1067,13 +1068,13 @@ const OvertimeManagement = () => {
                 <div className="flex items-center justify-between text-[11px] pt-1">
                   <span>HOD Review: <strong>{selectedRequest.hodStatus || "Pending"}</strong></span>
                   <span className="text-gray-400">
-                    {selectedRequest.hodApprovedAt ? new Date(selectedRequest.hodApprovedAt).toLocaleString("en-IN", { timeZone: IST }) : ""}
+                    {selectedRequest.hodApprovedAt ? fmtDateTime(selectedRequest.hodApprovedAt) : ""}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-[11px] pt-1 border-t border-gray-200/60">
                   <span>HR Review: <strong>{selectedRequest.hrStatus || "Pending"}</strong></span>
                   <span className="text-gray-400">
-                    {selectedRequest.hrApprovedAt ? new Date(selectedRequest.hrApprovedAt).toLocaleString("en-IN", { timeZone: IST }) : ""}
+                    {selectedRequest.hrApprovedAt ? fmtDateTime(selectedRequest.hrApprovedAt) : ""}
                   </span>
                 </div>
               </div>

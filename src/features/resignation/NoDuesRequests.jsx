@@ -3,8 +3,9 @@ import { CheckCircle2, IndianRupee, Loader2, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import resignationApi from './resignation.api';
 import { NoDuesPill, inr } from './noDues.utils';
+import { fmtDate as fmtDateDMY } from '../../lib/dateFormat';
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-IN') : '—');
+const fmtDate = (d) => (d ? fmtDateDMY(d) : '—');
 const TITLES = {
   canteen: { title: 'No Dues Requests — Canteen', hint: 'Employees who left. Check their canteen dues: click No Due, or enter the due amount and send.' },
   accounts: { title: 'No Dues Requests — Accounts', hint: 'Employees who left. Check advance / EMI still pending: click No Due, or enter the pending amount and send.' },

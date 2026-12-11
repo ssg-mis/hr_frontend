@@ -6,6 +6,7 @@ import useDataStore from '../store/dataStore';
 import toast from 'react-hot-toast';
 import { generatePayslipPDF, parsePayslipNumbers } from '../lib/generatePayslipPDF';
 import PayslipPreviewModal from '../components/PayslipPreviewModal';
+import { fmtDate } from '../lib/dateFormat';
 
 const MySalary = () => {
   // const { user } = useAuthStore();
@@ -429,7 +430,7 @@ const MySalary = () => {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {new Date(record.payDate).toLocaleDateString()}
+                      {fmtDate(record.payDate)}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       <div className="flex space-x-2">

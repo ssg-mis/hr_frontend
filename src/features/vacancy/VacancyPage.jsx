@@ -5,6 +5,7 @@ import { vacancyApi } from './vacancy.api';
 import { designationApi } from '../designation/designation.api';
 import { departmentApi } from '../department/department.api';
 import { companyBranchApi } from '../companyBranch/companyBranch.api';
+import { fmtDate } from '../../lib/dateFormat';
 
 const WhatsAppIcon = ({ size = 15, className = '' }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
@@ -570,7 +571,7 @@ const VacancyPage = () => {
       `*We're Hiring: ${title}*`,
       item.designationName && item.designationName !== title ? `Designation: ${item.designationName}` : null,
       item.numberOfPosts ? `Openings: ${item.numberOfPosts}` : null,
-      item.completionDate ? `Apply before: ${new Date(item.completionDate).toLocaleDateString('en-IN')}` : null,
+      item.completionDate ? `Apply before: ${fmtDate(item.completionDate)}` : null,
       '',
       `Apply here: ${publicUrl}`,
     ].filter((l) => l !== null);
@@ -637,13 +638,13 @@ const VacancyPage = () => {
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
     if (status === 'Closed') {
-      return targetDate.toLocaleDateString();
+      return fmtDate(targetDate);
     }
 
     if (diffDays < 0) {
       return `${Math.abs(diffDays)}d overdue`;
     }
-    return targetDate.toLocaleDateString();
+    return fmtDate(targetDate);
   };
 
   const statCards = [
@@ -1387,7 +1388,7 @@ const VacancyPage = () => {
                     <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">Closure Date</span>
                   </div>
                   <p className="text-sm font-semibold text-gray-800">
-                    {viewingVacancy.completionDate ? new Date(viewingVacancy.completionDate).toLocaleDateString() : '—'}
+                    {viewingVacancy.completionDate ? fmtDate(viewingVacancy.completionDate) : '—'}
                   </p>
                 </div>
 

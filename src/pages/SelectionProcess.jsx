@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom';
 import { Search, ClipboardList, CheckCircle, X, Check, Pause, ThumbsDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { jobApplicationApi } from '../features/jobApplication/jobApplication.api';
+import { fmtDate as fmtDateDMY, fmtDateTime as fmtDateTimeDMY } from '../lib/dateFormat';
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : '—');
-const fmtDateTime = (d) => (d ? new Date(d).toLocaleString() : '—');
+const fmtDate = (d) => (d ? fmtDateDMY(d) : '—');
+const fmtDateTime = (d) => (d ? fmtDateTimeDMY(d) : '—');
 
 const decisionBadge = (stage) => {
   const style = {

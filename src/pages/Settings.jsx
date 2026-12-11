@@ -18,6 +18,7 @@ import {
   CANTEEN_REPORT_FEATURES,
   normalizeCanteenPages,
 } from '../data/pagePermissions';
+import { fmtDateTime } from '../lib/dateFormat';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -1110,7 +1111,7 @@ const Settings = () => {
                       <tbody className="divide-y divide-gray-100">
                         {rows.map((l) => (
                           <tr key={l.id} className="hover:bg-gray-50">
-                            <td className="px-3 py-2 whitespace-nowrap text-gray-600">{new Date(l.createdAt).toLocaleString('en-IN')}</td>
+                            <td className="px-3 py-2 whitespace-nowrap text-gray-600">{fmtDateTime(l.createdAt)}</td>
                             <td className="px-3 py-2 font-semibold text-gray-900">{l.departmentName}</td>
                             <td className="px-3 py-2">
                               <span className={`px-2 py-0.5 rounded-full font-bold ${badge[l.action] || 'bg-gray-100 text-gray-600'}`}>{l.action}</span>

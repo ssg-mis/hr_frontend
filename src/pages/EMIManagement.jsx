@@ -5,11 +5,12 @@ import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
 import HodInfo, { useMyHod, HodLabel } from '../components/HodInfo';
 import NoDuesRequests from '../features/resignation/NoDuesRequests';
+import { fmtDate } from '../lib/dateFormat';
 
 const groupPaymentsByDay = (payments) => {
     const groups = {};
     payments.forEach(p => {
-        const dateStr = new Date(p.paidAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        const dateStr = fmtDate(p.paidAt);
         if (!groups[dateStr]) {
             groups[dateStr] = {
                 date: dateStr,
@@ -630,7 +631,7 @@ const EMIManagement = () => {
                                                 ₹{Number(payment.amountPaid).toLocaleString()}
                                             </td>
                                             <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                                {new Date(payment.paidAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                                {fmtDate(payment.paidAt)}
                                             </td>
                                         </tr>
                                     ))

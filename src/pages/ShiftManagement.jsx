@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Clock, Plus, Search, Calendar, User, X, CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
 import toast from "react-hot-toast";
 import { authFetch } from '../lib/api';
+import { fmtDate } from '../lib/dateFormat';
 
 const MASTER_SHIFTS = [
   { id: "a", name: "a", startTime: "05:45", endTime: "14:15", label: "Shift A", timing: "5:45 AM - 2:15 PM", color: "bg-purple-100 text-purple-800 border-purple-200" },
@@ -147,7 +148,7 @@ const ShiftManagement = () => {
 
   const formatDate = (dateStr) => {
     if (!dateStr) return "-";
-    return new Date(dateStr).toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" });
+    return fmtDate(dateStr);
   };
 
   const filteredShifts = shifts.filter((s) =>

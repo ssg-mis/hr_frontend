@@ -7,8 +7,9 @@ import JoiningFormModal from '../features/joining-form/JoiningFormModal';
 import JoiningFormSamplePreview from '../features/joining-form/JoiningFormSamplePreview';
 import DirectJoiningFormModal from '../features/joining-form/DirectJoiningFormModal';
 import useAuthStore from '../store/authStore';
+import { fmtDate as fmtDateDMY } from '../lib/dateFormat';
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : '—');
+const fmtDate = (d) => (d ? fmtDateDMY(d) : '—');
 
 const Joining = () => {
   const isAdmin = useAuthStore((state) => state.isAdmin);

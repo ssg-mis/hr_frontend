@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Filter, Search, Clock, CheckCircle } from 'lucide-react';
 import useDataStore from '../store/dataStore';
 import toast from 'react-hot-toast';
+import { fmtDate } from '../lib/dateFormat';
 
 const SocialSite = () => {
   const { vacancyData, socialSiteData, moveSocialSiteToHistory, initializeFromVacancy } = useDataStore();
@@ -115,7 +116,7 @@ const SocialSite = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.prefer || '-'}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.numberOfPost}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {item.competitionDate ? new Date(item.competitionDate).toLocaleDateString() : '-'}
+                        {item.competitionDate ? fmtDate(item.competitionDate) : '-'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
@@ -169,7 +170,7 @@ const SocialSite = () => {
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.prefer || '-'}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.numberOfPost}</td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {item.competitionDate ? new Date(item.competitionDate).toLocaleDateString() : '-'}
+                        {item.competitionDate ? fmtDate(item.competitionDate) : '-'}
                       </td>
                     </tr>
                   ))}

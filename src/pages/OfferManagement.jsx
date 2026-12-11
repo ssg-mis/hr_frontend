@@ -6,8 +6,9 @@ import { jobApplicationApi } from '../features/jobApplication/jobApplication.api
 import { encodeAppNumber } from '../lib/token';
 import OfferLetterModal from '../features/offer-letter/OfferLetterModal';
 import whatsappApi from '../features/whatsapp/whatsapp.api';
+import { fmtDate as fmtDateDMY } from '../lib/dateFormat';
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : '—');
+const fmtDate = (d) => (d ? fmtDateDMY(d) : '—');
 
 const offerBadge = (stage) => {
   const style = {

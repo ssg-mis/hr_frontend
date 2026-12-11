@@ -4,6 +4,7 @@ import { Search, X, Phone, CalendarClock, CalendarCheck, Ban, Users, Upload, Pap
 import toast from 'react-hot-toast';
 import { jobApplicationApi } from '../jobApplication/jobApplication.api';
 import { uploadFile } from '../upload/upload.api';
+import { fmtDate as fmtDateDMY, fmtDateTime as fmtDateTimeDMY } from '../../lib/dateFormat';
 
 const OUTCOMES = ['Interested', 'Not Interested'];
 const INTERVIEW_MODES = ['In-Person', 'Phone', 'Video'];
@@ -136,8 +137,8 @@ const FollowUpPage = () => {
     }
   };
 
-  const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : '—');
-  const fmtDateTime = (d) => (d ? new Date(d).toLocaleString() : '—');
+  const fmtDate = (d) => (d ? fmtDateDMY(d) : '—');
+  const fmtDateTime = (d) => (d ? fmtDateTimeDMY(d) : '—');
 
   return (
     <div className="space-y-6 page-content p-6 max-w-7xl mx-auto">

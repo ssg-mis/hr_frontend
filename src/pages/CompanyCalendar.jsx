@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, Clock, MapPin, Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { authFetch } from '../lib/api';
+import { fmtDate } from '../lib/dateFormat';
 
 const CompanyCalendar = () => {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -265,7 +266,7 @@ const CompanyCalendar = () => {
                       <h4 className="font-medium text-gray-900">{event.title}</h4>
                       <div className="flex items-center text-sm text-gray-600 mt-1">
                         <Clock size={14} className="mr-1" />
-                        {new Date(event.date).toLocaleDateString()} at {event.time}
+                        {fmtDate(event.date)} at {event.time}
                       </div>
                       <div className="flex items-center text-sm text-gray-600">
                         <MapPin size={14} className="mr-1" />

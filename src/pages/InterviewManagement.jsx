@@ -4,6 +4,7 @@ import { Search, Clock, CheckCircle, X, CalendarClock, UserCheck, History, Uploa
 import toast from 'react-hot-toast';
 import { jobApplicationApi } from '../features/jobApplication/jobApplication.api';
 import { uploadFile } from '../features/upload/upload.api';
+import { fmtDate as fmtDateDMY, fmtDateTime as fmtDateTimeDMY } from '../lib/dateFormat';
 
 const RESULTS = ['Selected', 'Rejected', 'OnHold', 'Reschedule'];
 const INTERVIEW_MODES = ['In-Person', 'Phone', 'Video'];
@@ -33,8 +34,8 @@ const docCounts = (c) => {
   return { done: req.filter((d) => c[d.field]).length, total: req.length };
 };
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : '—');
-const fmtDateTime = (d) => (d ? new Date(d).toLocaleString() : '—');
+const fmtDate = (d) => (d ? fmtDateDMY(d) : '—');
+const fmtDateTime = (d) => (d ? fmtDateTimeDMY(d) : '—');
 
 const toDatetimeLocal = (d) => {
   if (!d) return '';
