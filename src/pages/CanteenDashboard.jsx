@@ -28,6 +28,8 @@ const CanteenDashboard = () => {
     return hasPageAccess(`/canteen/${id}`);
   };
   const canSeeTotals = isAdmin || isHR;
+  // A plain employee sees only their own share of the meal, never what the company pays
+  const hideCompanyShare = isEmployeeOnly && !isAdmin && !isHR;
   const canOpenScanner = isAdmin || isHR || hasPageAccess('/canteen/scan');
   const defaultTab = canUseTab('analytics') ? 'analytics' : 'logs';
 
@@ -237,17 +239,21 @@ const CanteenDashboard = () => {
       return;
     }
 
-    const headers = ["ID", "Employee Code", "Employee Name", "Meal Type", "Employee Pays (INR)", "Company Pays (INR)", "Total (INR)", "Served At"];
-    const rows = filteredLogs.map(log => [
-      log.id,
-      log.employeeCode,
-      log.employeeName,
-      log.mealName,
-      Number(log.price).toFixed(2),
-      Number(log.companyPrice || 0).toFixed(2),
-      (Number(log.price) + Number(log.companyPrice || 0)).toFixed(2),
-      fmtDateTime(log.servedAt)
-    ]);
+    const headers = hideCompanyShare
+      ? ["ID", "Employee Code", "Employee Name", "Meal Type", "You Pay (INR)", "Served At"]
+      : ["ID", "Employee Code", "Employee Name", "Meal Type", "Employee Pays (INR)", "Company Pays (INR)", "Total (INR)", "Served At"];
+    const rows = filteredLogs.map(log => hideCompanyShare
+      ? [log.id, log.employeeCode, log.employeeName, log.mealName, Number(log.price).toFixed(2), fmtDateTime(log.servedAt)]
+      : [
+        log.id,
+        log.employeeCode,
+        log.employeeName,
+        log.mealName,
+        Number(log.price).toFixed(2),
+        Number(log.companyPrice || 0).toFixed(2),
+        (Number(log.price) + Number(log.companyPrice || 0)).toFixed(2),
+        fmtDateTime(log.servedAt)
+      ]);
 
     const csvContent = "data:text/csv;charset=utf-8," 
       + [headers.join(","), ...rows.map(e => e.map(val => `"${val}"`).join(","))].join("\n");
@@ -405,22 +411,17 @@ const CanteenDashboard = () => {
         </div>
       )}
 
-      {/* Employee's own canteen summary for this month */}
+      {/* Employee's own canteen summary for this month (only their own share, not the company's) */}
       {isEmployeeOnly && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">You Pay (this month)</p>
             <p className="text-2xl font-bold text-indigo-600 mt-0.5">₹{myEmployeePays.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
             <p className="text-[11px] text-gray-400 mt-0.5">Deducted from your salary · {myMonthLogs.length} meals</p>
           </div>
           <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Company Pays (this month)</p>
-            <p className="text-2xl font-bold text-emerald-600 mt-0.5">₹{myCompanyPays.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
-            <p className="text-[11px] text-gray-400 mt-0.5">Paid by the company for your meals</p>
-          </div>
-          <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm">
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide">Total Meal Cost</p>
-            <p className="text-2xl font-bold text-gray-900 mt-0.5">₹{(myEmployeePays + myCompanyPays).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+            <p className="text-2xl font-bold text-gray-900 mt-0.5">₹{(hideCompanyShare ? myEmployeePays : myEmployeePays + myCompanyPays).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
             <p className="text-[11px] text-gray-400 mt-0.5">{new Date().toLocaleDateString([], { month: 'long', year: 'numeric' })}</p>
           </div>
         </div>
@@ -685,9 +686,9 @@ const CanteenDashboard = () => {
                           <th className="px-6 py-3">Employee Name</th>
                           <th className="px-6 py-3">Meal Served</th>
                           <th className="px-6 py-3 text-center">Timestamp</th>
-                          <th className="px-6 py-3 text-right">Employee Pays</th>
-                          <th className="px-6 py-3 text-right">Company Pays</th>
-                          <th className="px-6 py-3 text-right">Total</th>
+                          <th className="px-6 py-3 text-right">{hideCompanyShare ? "You Pay" : "Employee Pays"}</th>
+                          {!hideCompanyShare && <th className="px-6 py-3 text-right">Company Pays</th>}
+                          {!hideCompanyShare && <th className="px-6 py-3 text-right">Total</th>}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100 bg-white">
@@ -701,8 +702,8 @@ const CanteenDashboard = () => {
                               {fmtDateTime(log.servedAt)}
                             </td>
                             <td className="px-6 py-4 text-right font-bold text-indigo-600">₹{Number(log.price).toFixed(2)}</td>
-                            <td className="px-6 py-4 text-right font-bold text-emerald-600">₹{Number(log.companyPrice || 0).toFixed(2)}</td>
-                            <td className="px-6 py-4 text-right font-extrabold text-gray-900">₹{(Number(log.price) + Number(log.companyPrice || 0)).toFixed(2)}</td>
+                            {!hideCompanyShare && <td className="px-6 py-4 text-right font-bold text-emerald-600">₹{Number(log.companyPrice || 0).toFixed(2)}</td>}
+                            {!hideCompanyShare && <td className="px-6 py-4 text-right font-extrabold text-gray-900">₹{(Number(log.price) + Number(log.companyPrice || 0)).toFixed(2)}</td>}
                           </tr>
                         ))}
                       </tbody>
