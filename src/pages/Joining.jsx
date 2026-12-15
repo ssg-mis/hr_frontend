@@ -9,6 +9,7 @@ import DirectJoiningFormModal from '../features/joining-form/DirectJoiningFormMo
 import useAuthStore from '../store/authStore';
 import { fmtDate as fmtDateDMY } from '../lib/dateFormat';
 
+import CandidateDetailsModal, { FullDetailsLink } from '../components/CandidateDetailsModal';
 const fmtDate = (d) => (d ? fmtDateDMY(d) : '—');
 
 const Joining = () => {
@@ -20,6 +21,8 @@ const Joining = () => {
   const canDirect = isAdmin || isHR || hasPageAccess('/joining/direct-form');
 
   const [activeTab, setActiveTab] = useState(fullAccess ? 'pending' : 'direct');
+
+  const [detailsFor, setDetailsFor] = useState(null); // candidate whose full details are open
   const [searchTerm, setSearchTerm] = useState('');
   const [pendingData, setPendingData] = useState([]);
   const [historyData, setHistoryData] = useState([]);
@@ -159,7 +162,7 @@ const Joining = () => {
                     return (
                       <tr key={d.id} className="hover:bg-gray-50/50 transition-colors">
                         <td className="px-6 py-4 whitespace-nowrap font-mono text-xs font-medium text-gray-700">{d.applicationNumber}</td>
-                        <td className="px-6 py-4 whitespace-nowrap font-semibold text-gray-900">{d.candidateName}</td>
+                        <td className="px-6 py-4 whitespace-nowrap font-semibold text-gray-900"><div>{d.candidateName}</div><FullDetailsLink onClick={() => setDetailsFor(d)} /></td>
                         <td className="px-6 py-4 whitespace-nowrap text-gray-800">{d.offeredDesignation || '—'}</td>
                         <td className="px-6 py-4 whitespace-nowrap text-gray-700">{d.candidatePhone}</td>
                         <td className="px-6 py-4 whitespace-nowrap">
@@ -236,7 +239,7 @@ const Joining = () => {
                 rows.map((c) => (
                   <tr key={c.id} className="hover:bg-gray-50/50 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap font-mono text-xs font-medium text-gray-700">{c.applicationNumber}</td>
-                    <td className="px-6 py-4 whitespace-nowrap font-semibold text-gray-900">{c.candidateName}{c.source === 'Direct' && directBadge}</td>
+                    <td className="px-6 py-4 whitespace-nowrap font-semibold text-gray-900"><div>{c.candidateName}{c.source === 'Direct' && directBadge}</div><FullDetailsLink onClick={() => setDetailsFor(c)} /></td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-800">{c.offeredDesignation || c.applyingForPost || '—'}</div>
                       <div className="text-xs text-gray-400">{c.vacancyNumber || (c.source === 'Direct' ? 'Direct joining' : '')}</div>
@@ -289,6 +292,8 @@ const Joining = () => {
         <JoiningFormModal application={joining} onClose={() => setJoining(null)} onDone={load} />
       )}
       {showFormat && <JoiningFormSamplePreview onClose={closeFormat} />}
+
+      {detailsFor && <CandidateDetailsModal candidate={detailsFor} onClose={() => setDetailsFor(null)} />}
     </div>
   );
 };
