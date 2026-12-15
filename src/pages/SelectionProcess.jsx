@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { jobApplicationApi } from '../features/jobApplication/jobApplication.api';
 import { fmtDate as fmtDateDMY, fmtDateTime as fmtDateTimeDMY } from '../lib/dateFormat';
 
+import CandidateDetailsModal, { FullDetailsLink } from '../components/CandidateDetailsModal';
 const fmtDate = (d) => (d ? fmtDateDMY(d) : '—');
 const fmtDateTime = (d) => (d ? fmtDateTimeDMY(d) : '—');
 
@@ -19,6 +20,7 @@ const decisionBadge = (stage) => {
 
 const SelectionProcess = () => {
   const [activeTab, setActiveTab] = useState('pending');
+  const [detailsFor, setDetailsFor] = useState(null); // candidate whose full details are open
   const [searchTerm, setSearchTerm] = useState('');
   const [pendingData, setPendingData] = useState([]);
   const [historyData, setHistoryData] = useState([]);
@@ -193,7 +195,7 @@ const SelectionProcess = () => {
                 rows.map((c) => (
                   <tr key={c.id} className="hover:bg-gray-50/50 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap font-mono text-xs font-medium text-gray-700">{c.applicationNumber}</td>
-                    <td className="px-6 py-4 whitespace-nowrap font-semibold text-gray-900">{c.candidateName}</td>
+                    <td className="px-6 py-4 whitespace-nowrap font-semibold text-gray-900"><div>{c.candidateName}</div><FullDetailsLink onClick={() => setDetailsFor(c)} /></td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-800">{c.applyingForPost || '—'}</div>
                       <div className="text-xs text-gray-400">{c.vacancyNumber}</div>
@@ -307,6 +309,8 @@ const SelectionProcess = () => {
         </div>,
         document.body
       )}
+
+      {detailsFor && <CandidateDetailsModal candidate={detailsFor} onClose={() => setDetailsFor(null)} />}
     </div>
   );
 };

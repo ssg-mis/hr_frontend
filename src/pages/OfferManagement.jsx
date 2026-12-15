@@ -8,6 +8,7 @@ import OfferLetterModal from '../features/offer-letter/OfferLetterModal';
 import whatsappApi from '../features/whatsapp/whatsapp.api';
 import { fmtDate as fmtDateDMY } from '../lib/dateFormat';
 
+import CandidateDetailsModal, { FullDetailsLink } from '../components/CandidateDetailsModal';
 const fmtDate = (d) => (d ? fmtDateDMY(d) : '—');
 
 const offerBadge = (stage) => {
@@ -36,6 +37,7 @@ const WhatsAppIcon = ({ size = 13 }) => (
 
 const OfferManagement = () => {
   const [activeTab, setActiveTab] = useState('pending');
+  const [detailsFor, setDetailsFor] = useState(null); // candidate whose full details are open
   const [waSendingId, setWaSendingId] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [pendingData, setPendingData] = useState([]);
@@ -261,7 +263,7 @@ const OfferManagement = () => {
                 rows.map((c) => (
                   <tr key={c.id} className="hover:bg-gray-50/50 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap font-mono text-xs font-medium text-gray-700">{c.applicationNumber}</td>
-                    <td className="px-6 py-4 whitespace-nowrap font-semibold text-gray-900">{c.candidateName}</td>
+                    <td className="px-6 py-4 whitespace-nowrap font-semibold text-gray-900"><div>{c.candidateName}</div><FullDetailsLink onClick={() => setDetailsFor(c)} /></td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-800">{c.offeredDesignation || c.applyingForPost || '—'}</div>
                       <div className="text-xs text-gray-400">{c.vacancyNumber}</div>
@@ -403,6 +405,8 @@ const OfferManagement = () => {
 
       {letterFor && <OfferLetterModal application={letterFor} onClose={() => setLetterFor(null)} />}
       {showFormat && <OfferLetterModal sample onClose={() => setShowFormat(false)} />}
+
+      {detailsFor && <CandidateDetailsModal candidate={detailsFor} onClose={() => setDetailsFor(null)} />}
     </div>
   );
 };
