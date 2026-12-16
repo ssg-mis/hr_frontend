@@ -37,7 +37,7 @@ const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
  * The list behind a dashboard number. `query` = { kind, date?, month?, shiftId?, min?, max?, type? }.
  * Clicking a row that belongs to an employee calls onEmployee(id).
  */
-export default function DrillModal({ query, branchId, departmentId, onClose, onEmployee }) {
+export default function DrillModal({ query, branchId, departmentId, from, to, onClose, onEmployee }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [search, setSearch] = useState('');
@@ -51,11 +51,12 @@ export default function DrillModal({ query, branchId, departmentId, onClose, onE
     Object.entries(query).forEach(([k, v]) => v !== undefined && v !== null && v !== '' && p.set(k, v));
     if (branchId) p.set('branchId', branchId);
     if (departmentId) p.set('departmentId', departmentId);
+    if (from && to) { p.set('from', from); p.set('to', to); }
     api.get(`/dashboard/drilldown?${p}`)
       .then((r) => alive && setData(r.data))
       .catch((e) => alive && setError(e.message || 'Failed to load details'));
     return () => { alive = false; };
-  }, [query, branchId, departmentId]);
+  }, [query, branchId, departmentId, from, to]);
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();

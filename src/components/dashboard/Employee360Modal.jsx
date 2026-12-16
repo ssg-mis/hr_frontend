@@ -115,21 +115,29 @@ const TABS = [
 ];
 
 /** Full 360° view of one employee. variant "modal" = popup, "page" = inline employee dashboard. */
-export function Employee360View({ employeeId, onClose, variant = 'modal' }) {
+export function Employee360View({ employeeId, onClose, variant = 'modal', from = '', to = '' }) {
   const isPage = variant === 'page';
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [tab, setTab] = useState('overview');
+  // Strip covers at most 31 days ending at the chosen To date (same as the backend)
+  const stripTitle = (() => {
+    if (!(from && to)) return 'Last 31 days';
+    const start = new Date(Math.max(Date.parse(from), Date.parse(to) - 30 * 86400e3)).toISOString().slice(0, 10);
+    const lbl = (x) => x.split('-').reverse().join('/');
+    return start === to ? lbl(to) : `${lbl(start)} – ${lbl(to)}`;
+  })();
 
   useEffect(() => {
     if (!employeeId) return;
     let alive = true;
     setData(null); setError(null); setTab('overview');
-    api.get(`/dashboard/employee/${employeeId}/profile`)
+    const qs = from && to ? `?${new URLSearchParams({ from, to })}` : '';
+    api.get(`/dashboard/employee/${employeeId}/profile${qs}`)
       .then((r) => alive && setData(r.data))
       .catch((e) => alive && setError(e.message || 'Failed to load employee'));
     return () => { alive = false; };
-  }, [employeeId]);
+  }, [employeeId, from, to]);
 
   useEffect(() => {
     if (isPage || !onClose) return undefined;
@@ -254,7 +262,7 @@ export function Employee360View({ employeeId, onClose, variant = 'modal' }) {
                 <Mini label="OT this month" value={`${derived.otThisMonth.toFixed(1)} h`} sub={e.overtimeEnabled ? 'Overtime allowed' : 'Overtime not enabled'} />
                 <Mini label="Last net pay" value={derived.lastPay ? inr(derived.lastPay.net) : '—'} sub={derived.lastPay ? periodLabel(derived.lastPay.period) : 'No payroll yet'} />
               </div>
-              <Section title="Last 31 days" icon={CalendarCheck}
+              <Section title={stripTitle} icon={CalendarCheck}
                 right={<span className="text-xs text-gray-500">Present {derived.stripCount.present || 0} · Leave {derived.stripCount.leave || 0} · Week off {derived.stripCount.off || 0} · No punch {derived.stripCount.absent || 0}</span>}>
                 <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(31, minmax(0, 1fr))' }}>
                   {derived.strip.map((d) => (
@@ -431,7 +439,7 @@ export function Employee360View({ employeeId, onClose, variant = 'modal' }) {
                   { key: 'payableDays', label: 'Payable', right: true, render: (r) => <b>{r.payableDays ?? '—'}</b> },
                 ]} />
               </Section>
-              <Section title="Last 31 days punches" icon={Clock}>
+              <Section title={`${stripTitle} — punches`} icon={Clock}>
                 <Table rows={data.recentAttendance} cols={[
                   { key: 'date', label: 'Date', render: (r) => `${fmtDate(r.date)} ${r.weekday}` },
                   { key: 'checkIn', label: 'In', render: (r) => clock(r.checkIn) },
@@ -569,6 +577,6 @@ export function Employee360View({ employeeId, onClose, variant = 'modal' }) {
   );
 }
 
-export default function Employee360Modal({ employeeId, onClose }) {
-  return <Employee360View employeeId={employeeId} onClose={onClose} variant="modal" />;
+export default function Employee360Modal({ employeeId, onClose, from, to }) {
+  return <Employee360View employeeId={employeeId} onClose={onClose} variant="modal" from={from} to={to} />;
 }
