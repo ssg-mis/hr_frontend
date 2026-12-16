@@ -11,7 +11,8 @@ import {
 import { api } from '../lib/api';
 import useAuthStore from '../store/authStore';
 import { fmtDate } from '../lib/dateFormat';
-import Employee360Modal from '../components/dashboard/Employee360Modal';
+import Employee360Modal, { Employee360View } from '../components/dashboard/Employee360Modal';
+import SearchableEmployeeSelect from '../components/SearchableEmployeeSelect';
 import DrillModal from '../components/dashboard/DrillModal';
 import { SERIES, inr, num, ChartTip } from '../components/dashboard/dashboardUtils';
 
@@ -99,7 +100,19 @@ const Dashboard = () => {
   const isHR = useAuthStore((s) => s.isHR);
   const navigate = useNavigate();
 
-  const [branchId, setBranchId] = useState(''); // '' = all companies
+  const [branchId, setBranchIdRaw] = useState(''); // '' = all companies
+  const [deptId, setDeptIdRaw] = useState(''); // '' = all departments
+  const [employeeId, setEmployeeId] = useState(''); // set → the dashboard becomes this employee's dashboard
+  const [filterOpts, setFilterOpts] = useState({ departments: [], employees: [] });
+  // Choosing a wider filter clears the narrower ones
+  const setBranchId = (v) => { setBranchIdRaw(v); setDeptIdRaw(''); setEmployeeId(''); };
+  const setDeptId = (v) => { setDeptIdRaw(v); setEmployeeId(''); };
+  const scopeQs = () => {
+    const p = new URLSearchParams();
+    if (branchId) p.set('branchId', branchId);
+    if (deptId) p.set('departmentId', deptId);
+    return p;
+  };
   const [companies, setCompanies] = useState([]);
   const [overview, setOverview] = useState(null);
   const [recruit, setRecruit] = useState({});
@@ -126,11 +139,12 @@ const Dashboard = () => {
     const load = async () => {
       if (firstLoad.current) setLoading(true); else setRefreshing(true);
       setError(null);
-      const q = branchId ? `?branchId=${branchId}` : '';
+      const qs = scopeQs().toString();
+      const q = qs ? `?${qs}` : '';
       try {
         const [ov, cs, st] = await Promise.all([
           api.get(`/dashboard/overview${q}`),
-          api.get('/dashboard/company-summary').catch(() => ({ data: [] })),
+          api.get(`/dashboard/company-summary${deptId ? `?departmentId=${deptId}` : ''}`).catch(() => ({ data: [] })),
           api.get('/dashboard/stats').catch(() => ({ data: {} })),
         ]);
         setOverview(ov.data);
@@ -144,15 +158,27 @@ const Dashboard = () => {
       }
     };
     load();
-  }, [isEmployeeOnly, navigate, branchId, reloadKey]);
+  }, [isEmployeeOnly, navigate, branchId, deptId, reloadKey]);
 
   useEffect(() => {
     if (isEmployeeOnly) return;
-    const p = new URLSearchParams({ status: peopleStatus });
-    if (branchId) p.set('branchId', branchId);
+    const p = scopeQs();
+    p.set('status', peopleStatus);
     api.get(`/dashboard/employees?${p}`).then((r) => setPeople(r.data || [])).catch(() => setPeople([]));
     setPage(0);
-  }, [isEmployeeOnly, branchId, peopleStatus, reloadKey]);
+  }, [isEmployeeOnly, branchId, deptId, peopleStatus, reloadKey]);
+
+  // Department / employee dropdown options for the chosen company (and department)
+  useEffect(() => {
+    if (isEmployeeOnly) return;
+    const qs = scopeQs().toString();
+    api.get(`/dashboard/filters${qs ? `?${qs}` : ''}`)
+      .then((r) => setFilterOpts(r.data || { departments: [], employees: [] }))
+      .catch(() => setFilterOpts({ departments: [], employees: [] }));
+  }, [isEmployeeOnly, branchId, deptId]);
+  const employeeOptions = useMemo(() => filterOpts.employees.map((x) => ({
+    id: x.id, name: x.status === 'Active' ? x.name : `${x.name} (${x.status})`, employee_code: x.code, departmentName: x.department || '',
+  })), [filterOpts.employees]);
 
   const departments = useMemo(() => [...new Set(people.map((p) => p.department).filter(Boolean))].sort(), [people]);
   const filtered = useMemo(() => {
@@ -202,8 +228,11 @@ const Dashboard = () => {
     { type: 'noDob', label: 'Date of birth missing', n: alerts.noDob },
     { type: 'noShift', label: 'No shift assigned', n: alerts.noShift },
   ];
-  const companyCards = isAdmin || isHR ? companies : companies.filter((c) => c.totalEmployees > 0);
+  const companyCards = (isAdmin || isHR) && !deptId ? companies : companies.filter((c) => c.activeEmployees > 0);
   const selected = companies.find((c) => String(c.id) === String(branchId));
+  const selectedDept = filterOpts.departments.find((d) => String(d.id) === String(deptId));
+  const selectedEmp = filterOpts.employees.find((x) => String(x.id) === String(employeeId));
+  const scopeTitle = [selected ? selected.name : 'All Companies', selectedDept?.name].filter(Boolean).join(' · ');
   const active = num(kpi.activeEmployees);
   const notPunched = Math.max(0, active - num(kpi.presentToday) - num(kpi.onLeaveToday));
   const pendingTotal = num(pending.leaves) + num(pending.overtime) + num(pending.resignations) + num(pending.advances);
@@ -233,22 +262,55 @@ const Dashboard = () => {
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-indigo-200">HR Command Center</p>
-            <h1 className="text-2xl md:text-3xl font-extrabold mt-1">{selected ? selected.name : 'All Companies'}</h1>
-            <p className="text-sm text-indigo-200 mt-1">{todayStr} · {active} active employees</p>
+            <h1 className="text-2xl md:text-3xl font-extrabold mt-1">{selectedEmp ? selectedEmp.name : scopeTitle}</h1>
+            <p className="text-sm text-indigo-200 mt-1">
+              {todayStr} · {selectedEmp ? `Employee #${selectedEmp.code} · ${selectedEmp.department || '—'}` : `${active} active employees`}
+            </p>
           </div>
-          <div className="flex items-center gap-2 bg-white/10 rounded-xl p-1.5 pl-3 backdrop-blur">
-            <Building2 size={16} className="text-indigo-200 shrink-0" />
-            <select value={branchId} onChange={(e) => setBranchId(e.target.value)} aria-label="Company"
-              className="min-w-0 sm:w-80 bg-transparent text-sm font-semibold text-white focus:outline-none [&>option]:text-gray-900">
-              <option value="">All companies</option>
-              {companyCards.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-            <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="p-2 rounded-lg hover:bg-white/10" title="Refresh">
-              <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
-            </button>
-          </div>
+          <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="self-start lg:self-center inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-sm font-semibold" title="Refresh">
+            <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} /> Refresh
+          </button>
         </div>
       </div>
+
+      {/* ── Filters: company → department → employee ───────────── */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-3 grid grid-cols-1 md:grid-cols-3 gap-3">
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1"><Building2 size={12} /> Company</span>
+          <select value={branchId} onChange={(e) => setBranchId(e.target.value)}
+            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">All companies</option>
+            {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1"><Briefcase size={12} /> Department</span>
+          <select value={deptId} onChange={(e) => setDeptId(e.target.value)}
+            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">All departments</option>
+            {filterOpts.departments.map((d) => <option key={d.id} value={d.id}>{d.name} ({d.headcount})</option>)}
+          </select>
+        </label>
+        <div className="flex flex-col gap-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1"><Users size={12} /> Employee</span>
+          <SearchableEmployeeSelect employees={employeeOptions} selectedEmployeeId={employeeId}
+            onSelect={(emp) => setEmployeeId(emp ? String(emp.id) : '')}
+            placeholder={`Search ${employeeOptions.length} employees by name or code…`} searchBy="both" />
+        </div>
+      </div>
+
+      {employeeId ? (
+        <>
+          <div className="flex items-center justify-between">
+            <button type="button" onClick={() => setEmployeeId('')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+              <ChevronLeft size={16} /> Back to {selectedDept ? selectedDept.name : 'company'} dashboard
+            </button>
+          </div>
+          <Employee360View key={employeeId} employeeId={employeeId} variant="page" />
+        </>
+      ) : (
+      <>
 
       {/* ── Company strip (All companies) ──────────────────────── */}
       {!branchId && companyCards.length > 1 && (
@@ -489,7 +551,7 @@ const Dashboard = () => {
             <tbody>
               {deptRows.map((d) => (
                 <tr key={d.name} className="border-b border-gray-50 hover:bg-gray-50/70 cursor-pointer"
-                  onClick={() => { setDept(d.name); document.getElementById('emp-directory')?.scrollIntoView({ behavior: 'smooth' }); }}>
+                  onClick={() => { if (d.id) { setDeptId(String(d.id)); window.scrollTo({ top: 0, behavior: 'smooth' }); } }}>
                   <td className="px-5 py-2 font-semibold text-gray-800">{d.name}</td>
                   <td className="px-3 py-2"><div className="flex items-center gap-2"><div className="flex-1"><Meter value={d.headcount} max={maxDept} /></div><span className="w-8 text-right tabular-nums font-semibold">{d.headcount}</span></div></td>
                   <td className="px-3 py-2 text-right tabular-nums">{d.presentToday} <span className="text-gray-400 text-xs">({pct(d.presentToday, d.headcount)}%)</span></td>
@@ -548,10 +610,10 @@ const Dashboard = () => {
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, code, designation, phone…"
               className="flex-1 text-sm focus:outline-none bg-transparent" />
           </div>
-          <select value={dept} onChange={(e) => setDept(e.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white">
+          {!deptId && <select value={dept} onChange={(e) => setDept(e.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white">
             <option value="">All departments</option>
             {departments.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
+          </select>}
           <select value={peopleStatus} onChange={(e) => setPeopleStatus(e.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white">
             <option value="Active">Active</option>
             <option value="Pending">Pending</option>
@@ -611,7 +673,7 @@ const Dashboard = () => {
         <div className="flex flex-wrap gap-2">
           {DASHBOARD_REPORTS.map((r) => (
             <button key={r.id} type="button"
-              onClick={() => navigate(`/report?report=${r.id}${branchId ? `&branchId=${branchId}` : ''}`)}
+              onClick={() => navigate(`/report?report=${r.id}${branchId ? `&branchId=${branchId}` : ''}${deptId ? `&departmentId=${deptId}` : ''}`)}
               className="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg hover:bg-indigo-100">
               {r.label}
             </button>
@@ -619,7 +681,10 @@ const Dashboard = () => {
         </div>
       </Card>
 
-      {drill && <DrillModal query={drill} branchId={branchId} onClose={() => setDrill(null)} onEmployee={setProfileId} />}
+      </>
+      )}
+
+      {drill && <DrillModal query={drill} branchId={branchId} departmentId={deptId} onClose={() => setDrill(null)} onEmployee={setProfileId} />}
       {profileId && <Employee360Modal employeeId={profileId} onClose={() => setProfileId(null)} />}
     </div>
   );

@@ -114,7 +114,9 @@ const TABS = [
   { id: 'documents', label: 'Documents', icon: FileText },
 ];
 
-export default function Employee360Modal({ employeeId, onClose }) {
+/** Full 360° view of one employee. variant "modal" = popup, "page" = inline employee dashboard. */
+export function Employee360View({ employeeId, onClose, variant = 'modal' }) {
+  const isPage = variant === 'page';
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [tab, setTab] = useState('overview');
@@ -130,10 +132,11 @@ export default function Employee360Modal({ employeeId, onClose }) {
   }, [employeeId]);
 
   useEffect(() => {
+    if (isPage || !onClose) return undefined;
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, isPage]);
 
   const e = data?.employee;
   const derived = useMemo(() => {
@@ -151,25 +154,43 @@ export default function Employee360Modal({ employeeId, onClose }) {
     const attLine = [...(data.attendanceMonthly || [])].reverse().map((m) => ({
       label: `${MONTHS[m.month - 1]} ${String(m.year).slice(2)}`, present: num(m.presentDays), absent: num(m.absentDays),
     }));
-    return { changes, current, growth, balance, leaveTaken, otHours, totalPaid, salaryLine, attLine };
+    const now = new Date();
+    const thisMonth = (data.attendanceMonthly || []).find((m) => m.year === now.getFullYear() && m.month === now.getMonth() + 1);
+    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const otThisMonth = (data.overtime || []).filter((o) => o.status === 'Approved' && String(o.workDate || '').startsWith(ym)).reduce((s, o) => s + num(o.hours), 0);
+    const lastPay = (data.payroll || [])[0];
+    let tenure = '—';
+    if (e?.joiningDate) {
+      const j = new Date(e.joiningDate);
+      const months = (now.getFullYear() - j.getFullYear()) * 12 + now.getMonth() - j.getMonth();
+      tenure = months >= 12 ? `${Math.floor(months / 12)} yr ${months % 12} mo` : `${Math.max(0, months)} mo`;
+    }
+    const weeklyOff = (e?.weeklyOff || 'SUN').slice(0, 3).toUpperCase();
+    const strip = [...(data.recentAttendance || [])].reverse().map((d) => ({
+      ...d,
+      kind: d.checkIn ? 'present' : d.onLeave ? 'leave' : d.weekday.toUpperCase() === weeklyOff ? 'off' : 'absent',
+    }));
+    const stripCount = strip.reduce((a, d) => ({ ...a, [d.kind]: (a[d.kind] || 0) + 1 }), {});
+    return { changes, current, growth, balance, leaveTaken, otHours, totalPaid, salaryLine, attLine, thisMonth, otThisMonth, lastPay, tenure, strip, stripCount };
   }, [data, e]);
 
   if (!employeeId) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-slate-900/50 backdrop-blur-sm p-0 md:p-6" onClick={onClose}>
-      <div className="relative w-full max-w-6xl bg-slate-50 md:rounded-2xl shadow-2xl flex flex-col overflow-hidden" onClick={(ev) => ev.stopPropagation()}>
+  const content = (
+    <>
         {/* Header */}
-        <div className="bg-gradient-to-r from-slate-900 via-indigo-900 to-indigo-800 text-white px-6 py-5">
-          <button onClick={onClose} className="absolute top-4 right-4 p-2 rounded-lg hover:bg-white/10" aria-label="Close">
-            <X size={20} />
-          </button>
+        <div className={`relative bg-gradient-to-r from-slate-900 via-indigo-950 to-indigo-800 text-white ${isPage ? "px-6 py-7 md:px-8" : "px-6 py-5"}`}>
+          {onClose && (
+            <button onClick={onClose} className="absolute top-4 right-4 p-2 rounded-lg hover:bg-white/10" aria-label={isPage ? 'Back to dashboard' : 'Close'}>
+              <X size={20} />
+            </button>
+          )}
           {e ? (
             <div className="flex items-center gap-4 pr-10">
               {e.photo ? (
-                <img src={e.photo} alt="" className="w-16 h-16 rounded-2xl object-cover border-2 border-white/30" />
+                <img src={e.photo} alt="" className={`${isPage ? 'w-24 h-24' : 'w-16 h-16'} rounded-2xl object-cover border-2 border-white/30`} />
               ) : (
-                <div className="w-16 h-16 rounded-2xl bg-white/15 flex items-center justify-center text-2xl font-bold">
+                <div className={`${isPage ? 'w-24 h-24 text-4xl' : 'w-16 h-16 text-2xl'} rounded-2xl bg-white/15 flex items-center justify-center font-bold`}>
                   {(e.name || '?').trim().charAt(0)}
                 </div>
               )}
@@ -206,7 +227,7 @@ export default function Employee360Modal({ employeeId, onClose }) {
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
+        <div className={`${isPage ? "" : "flex-1 overflow-y-auto"} p-4 md:p-6 space-y-4`}>
           {error && (
             <div className="flex items-center gap-2 text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-4 text-sm">
               <AlertTriangle size={18} /> {error}
@@ -225,6 +246,63 @@ export default function Employee360Modal({ employeeId, onClose }) {
                 <Mini label="Leaves taken" value={`${derived.leaveTaken} days`}
                   sub={derived.balance ? `${derived.balance.leaveCode} balance ${num(derived.balance.allowed) - num(derived.balance.consumed)} / ${derived.balance.allowed}` : 'No balance set'} />
                 <Mini label="Overtime approved" value={`${derived.otHours.toFixed(1)} h`} sub={`${(data.overtime || []).length} requests`} />
+              </div>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <Mini label="Service" value={derived.tenure} sub={`Joined ${fmtDate(e.joiningDate) || '—'}`} />
+                <Mini label="This month present" value={derived.thisMonth ? `${num(derived.thisMonth.presentDays)} days` : '—'}
+                  sub={derived.thisMonth ? `Absent ${num(derived.thisMonth.absentDays)} · Late ${num(derived.thisMonth.lateCount)}` : 'No summary yet'} />
+                <Mini label="OT this month" value={`${derived.otThisMonth.toFixed(1)} h`} sub={e.overtimeEnabled ? 'Overtime allowed' : 'Overtime not enabled'} />
+                <Mini label="Last net pay" value={derived.lastPay ? inr(derived.lastPay.net) : '—'} sub={derived.lastPay ? periodLabel(derived.lastPay.period) : 'No payroll yet'} />
+              </div>
+              <Section title="Last 31 days" icon={CalendarCheck}
+                right={<span className="text-xs text-gray-500">Present {derived.stripCount.present || 0} · Leave {derived.stripCount.leave || 0} · Week off {derived.stripCount.off || 0} · No punch {derived.stripCount.absent || 0}</span>}>
+                <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(31, minmax(0, 1fr))' }}>
+                  {derived.strip.map((d) => (
+                    <div key={d.date} title={`${fmtDate(d.date)} ${d.weekday} · ${d.kind === 'present' ? `${clock(d.checkIn)} – ${clock(d.checkOut)}` : d.kind === 'leave' ? 'On leave' : d.kind === 'off' ? 'Weekly off' : 'No punch'}`}
+                      className={`h-9 rounded-md flex items-end justify-center pb-0.5 text-[10px] font-semibold ${
+                        d.kind === 'present' ? 'bg-indigo-600 text-white' : d.kind === 'leave' ? 'bg-amber-300 text-amber-900' : d.kind === 'off' ? 'bg-gray-200 text-gray-600' : 'bg-rose-100 text-rose-700'}`}>
+                      {d.date.slice(8, 10)}
+                    </div>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-4 mt-3 text-xs text-gray-600">
+                  <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-indigo-600" />Present</span>
+                  <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-amber-300" />Leave</span>
+                  <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-gray-200" />Weekly off</span>
+                  <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-rose-100 border border-rose-200" />No punch</span>
+                </div>
+              </Section>
+              <div className="grid lg:grid-cols-2 gap-4">
+                <Section title="Salary over time" icon={TrendingUp}>
+                  {derived.salaryLine.length > 1 ? (
+                    <div className="h-48">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <LineChart data={derived.salaryLine} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                          <CartesianGrid stroke="#eef0f3" vertical={false} />
+                          <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} />
+                          <YAxis tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} tickFormatter={(v) => inr(v, true)} width={60} />
+                          <Tooltip content={<ChartTip fmt={(v) => inr(v)} />} />
+                          <Line type="stepAfter" dataKey="total" name="Monthly salary" stroke={SERIES[0]} strokeWidth={2} dot={{ r: 4, fill: SERIES[0], stroke: '#fff', strokeWidth: 2 }} />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ) : <Empty text="Only one salary record so far" />}
+                </Section>
+                <Section title="Present days per month" icon={CalendarDays}>
+                  {derived.attLine.length ? (
+                    <div className="h-48">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={derived.attLine} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                          <CartesianGrid stroke="#eef0f3" vertical={false} />
+                          <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} />
+                          <YAxis tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} width={30} allowDecimals={false} />
+                          <Tooltip cursor={{ fill: '#f3f4f6' }} content={<ChartTip fmt={(v) => `${v} days`} />} />
+                          <Bar dataKey="present" name="Present days" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={32} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ) : <Empty text="No monthly attendance yet" />}
+                </Section>
               </div>
               <div className="grid lg:grid-cols-2 gap-4">
                 <Section title="Personal" icon={User}>
@@ -476,7 +554,21 @@ export default function Employee360Modal({ employeeId, onClose }) {
             </Section>
           )}
         </div>
+    </>
+  );
+
+  if (isPage) {
+    return <div className="relative bg-slate-50 rounded-2xl border border-gray-200 shadow-sm overflow-hidden">{content}</div>;
+  }
+  return (
+    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-slate-900/50 backdrop-blur-sm p-0 md:p-6" onClick={onClose}>
+      <div className="relative w-full max-w-6xl bg-slate-50 md:rounded-2xl shadow-2xl flex flex-col overflow-hidden" onClick={(ev) => ev.stopPropagation()}>
+        {content}
       </div>
     </div>
   );
+}
+
+export default function Employee360Modal({ employeeId, onClose }) {
+  return <Employee360View employeeId={employeeId} onClose={onClose} variant="modal" />;
 }
