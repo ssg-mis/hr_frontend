@@ -6,12 +6,13 @@ import {
 import {
   Users, UserCheck, CalendarDays, UserX, IndianRupee, Timer, ClipboardList, Landmark, Loader2, AlertTriangle,
   Building2, TrendingUp, Search, Cake, Award, ArrowUpRight, ChevronLeft, ChevronRight, ChevronsUpDown,
-  Activity, Briefcase, Utensils, FileText, RefreshCw,
+  Activity, Briefcase, Utensils, FileText, RefreshCw, ShieldAlert, Sun, Cake as CakeIcon,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import useAuthStore from '../store/authStore';
 import { fmtDate } from '../lib/dateFormat';
 import Employee360Modal from '../components/dashboard/Employee360Modal';
+import DrillModal from '../components/dashboard/DrillModal';
 import { SERIES, inr, num, ChartTip } from '../components/dashboard/dashboardUtils';
 
 /* ─── Reports reachable from the dashboard (ids match pages/Report.jsx) ─── */
@@ -50,20 +51,22 @@ const Card = ({ title, icon: Icon, right, children, className = '' }) => (
   </section>
 );
 
-const Kpi = ({ icon: Icon, label, value, sub, tone = 'indigo' }) => {
+const Kpi = ({ icon: Icon, label, value, sub, tone = 'indigo', onClick }) => {
   const tones = {
     indigo: 'bg-indigo-50 text-indigo-600', emerald: 'bg-emerald-50 text-emerald-600', amber: 'bg-amber-50 text-amber-600',
     rose: 'bg-rose-50 text-rose-600', sky: 'bg-sky-50 text-sky-600', violet: 'bg-violet-50 text-violet-600', slate: 'bg-slate-100 text-slate-600',
   };
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex flex-col gap-2">
-      <div className="flex items-center justify-between">
+    <button type="button" onClick={onClick} disabled={!onClick}
+      className="group text-left bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex flex-col gap-2 transition enabled:hover:border-indigo-300 enabled:hover:shadow-md enabled:hover:-translate-y-0.5 disabled:cursor-default">
+      <div className="flex items-center justify-between w-full">
         <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{label}</span>
         <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${tones[tone]}`}><Icon size={16} /></span>
       </div>
       <div className="text-2xl font-extrabold text-gray-900 tabular-nums leading-none">{value}</div>
       {sub && <div className="text-xs text-gray-500 leading-snug">{sub}</div>}
-    </div>
+      {onClick && <div className="mt-auto text-[11px] font-semibold text-indigo-600 opacity-0 group-hover:opacity-100 transition flex items-center gap-0.5">View details <ArrowUpRight size={12} /></div>}
+    </button>
   );
 };
 
@@ -109,6 +112,7 @@ const Dashboard = () => {
   const firstLoad = useRef(true);
 
   const [profileId, setProfileId] = useState(null);
+  const [drill, setDrill] = useState(null); // { kind, date?, month?, shiftId?, min?, max?, type? }
 
   // directory controls
   const [search, setSearch] = useState('');
@@ -188,7 +192,16 @@ const Dashboard = () => {
     );
   }
 
-  const { kpi, pending, month, attendanceTrend, departments: deptRows, companies: companyRows, payrollTrend, headcountFlow, topOvertime, salaryRevisions, upcoming, tenure } = overview;
+  const { kpi, pending, month, attendanceTrend, departments: deptRows, companies: companyRows, payrollTrend, headcountFlow, topOvertime, salaryRevisions, upcoming, tenure,
+    shiftToday = [], salaryBands = [], monthlyTrends = [], ageBands = [], alerts = {} } = overview;
+  const maxAge = Math.max(1, ...ageBands.map((a) => a.count));
+  const alertList = [
+    { type: 'noSalary', label: 'Salary not set', n: alerts.noSalary },
+    { type: 'noBank', label: 'Bank account missing', n: alerts.noBank },
+    { type: 'noAadhar', label: 'Aadhaar missing', n: alerts.noAadhar },
+    { type: 'noDob', label: 'Date of birth missing', n: alerts.noDob },
+    { type: 'noShift', label: 'No shift assigned', n: alerts.noShift },
+  ];
   const companyCards = isAdmin || isHR ? companies : companies.filter((c) => c.totalEmployees > 0);
   const selected = companies.find((c) => String(c.id) === String(branchId));
   const active = num(kpi.activeEmployees);
@@ -264,14 +277,14 @@ const Dashboard = () => {
 
       {/* ── KPIs ───────────────────────────────────────────────── */}
       <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3">
-        <Kpi icon={Users} label="Headcount" value={active} sub={`+${kpi.joinedThisMonth} joined · −${kpi.leftThisMonth} left in ${monthName}`} />
-        <Kpi icon={UserCheck} tone="emerald" label="Present today" value={kpi.presentToday} sub={`${pct(kpi.presentToday, active)}% of staff · 30-day avg ${avgAttendance}`} />
-        <Kpi icon={CalendarDays} tone="amber" label="On leave today" value={kpi.onLeaveToday} sub={`${month.leaveDays} leave days in ${monthName}`} />
-        <Kpi icon={UserX} tone="rose" label="Not punched" value={notPunched} sub="No punch, no leave today" />
-        <Kpi icon={IndianRupee} tone="sky" label="Salary bill / mo" value={inr(kpi.monthlySalaryCost, true)} sub={`Basic ${inr(kpi.monthlyBasicCost, true)} · avg ${inr(active ? num(kpi.monthlySalaryCost) / active : 0, true)}`} />
-        <Kpi icon={Timer} tone="violet" label={`OT ${monthName}`} value={`${num(month.otHours).toLocaleString('en-IN')} h`} sub={`${month.otEmployees} employees approved`} />
-        <Kpi icon={ClipboardList} tone="amber" label="Pending approvals" value={pendingTotal} sub={`Leave ${pending.leaves} · OT ${pending.overtime} · Resign ${pending.resignations}`} />
-        <Kpi icon={Landmark} tone="slate" label="Loans outstanding" value={inr(month.loanOutstanding, true)} sub={`${month.activeLoans} active · EMI ${inr(month.monthlyEmiRecovery, true)}/mo`} />
+        <Kpi onClick={() => setDrill({ kind: 'headcount' })} icon={Users} label="Headcount" value={active} sub={`+${kpi.joinedThisMonth} joined · −${kpi.leftThisMonth} left in ${monthName}`} />
+        <Kpi onClick={() => setDrill({ kind: 'present' })} icon={UserCheck} tone="emerald" label="Present today" value={kpi.presentToday} sub={`${pct(kpi.presentToday, active)}% of staff · 30-day avg ${avgAttendance}`} />
+        <Kpi onClick={() => setDrill({ kind: 'onLeave' })} icon={CalendarDays} tone="amber" label="On leave today" value={kpi.onLeaveToday} sub={`${month.leaveDays} leave days in ${monthName}`} />
+        <Kpi onClick={() => setDrill({ kind: 'notPunched' })} icon={UserX} tone="rose" label="Not punched" value={notPunched} sub="No punch, no leave today" />
+        <Kpi onClick={() => setDrill({ kind: 'salary' })} icon={IndianRupee} tone="sky" label="Salary bill / mo" value={inr(kpi.monthlySalaryCost, true)} sub={`Basic ${inr(kpi.monthlyBasicCost, true)} · avg ${inr(active ? num(kpi.monthlySalaryCost) / active : 0, true)}`} />
+        <Kpi onClick={() => setDrill({ kind: 'overtime' })} icon={Timer} tone="violet" label={`OT ${monthName}`} value={`${num(month.otHours).toLocaleString('en-IN')} h`} sub={`${month.otEmployees} employees approved`} />
+        <Kpi onClick={() => setDrill({ kind: 'pending' })} icon={ClipboardList} tone="amber" label="Pending approvals" value={pendingTotal} sub={`Leave ${pending.leaves} · OT ${pending.overtime} · Resign ${pending.resignations}`} />
+        <Kpi onClick={() => setDrill({ kind: 'loans' })} icon={Landmark} tone="slate" label="Loans outstanding" value={inr(month.loanOutstanding, true)} sub={`${month.activeLoans} active · EMI ${inr(month.monthlyEmiRecovery, true)}/mo`} />
       </div>
 
       {/* ── Attendance trend + workforce ───────────────────────── */}
@@ -280,7 +293,8 @@ const Dashboard = () => {
           right={<span className="text-xs text-gray-500">Headcount {active}</span>}>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={attendanceTrend} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+              <AreaChart data={attendanceTrend} margin={{ top: 8, right: 8, left: -8, bottom: 0 }} className="cursor-pointer"
+                onClick={(st) => { const p = st?.activePayload?.[0]?.payload; if (p) setDrill({ kind: 'present', date: p.date }); }}>
                 <defs>
                   <linearGradient id="attFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={SERIES[0]} stopOpacity={0.25} />
@@ -292,7 +306,7 @@ const Dashboard = () => {
                 <YAxis tick={axisTick} tickLine={false} axisLine={false} width={40} allowDecimals={false} />
                 <Tooltip cursor={{ stroke: '#9ca3af', strokeDasharray: '3 3' }}
                   content={<ChartTip fmt={(v) => `${v} (${pct(v, active)}%)`}
-                    extra={(p) => p && <div className="text-gray-500 mt-1">{p.weekday} · on leave {p.onLeave}</div>} />} />
+                    extra={(p) => p && <div className="text-gray-500 mt-1">{p.weekday} · on leave {p.onLeave}<div className="text-indigo-600 font-semibold mt-0.5">Click to see who was present</div></div>} />} />
                 <Area type="monotone" dataKey="present" name="Present" stroke={SERIES[0]} strokeWidth={2} fill="url(#attFill)"
                   dot={false} activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }} />
               </AreaChart>
@@ -328,7 +342,7 @@ const Dashboard = () => {
       {/* ── Payroll + headcount flow ───────────────────────────── */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         <Card title="Payroll cost by month" icon={IndianRupee}
-          right={lastPayroll && <span className="text-xs text-gray-500">Last: {periodLabel(lastPayroll.period)} net {inr(lastPayroll.net, true)}</span>}>
+          right={lastPayroll && <span className="text-xs text-gray-500">Last: {periodLabel(lastPayroll.period)} net {inr(lastPayroll.net, true)} · click a bar</span>}>
           {payrollTrend.length ? (
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
@@ -340,15 +354,15 @@ const Dashboard = () => {
                   <Tooltip cursor={{ fill: '#f3f4f6' }} content={<ChartTip fmt={(v) => inr(v)}
                     extra={(p) => p && <div className="text-gray-500 mt-1">{p.employees} employees · OT {inr(p.otAmount, true)} · PF+ESIC {inr(p.statutory, true)}</div>} />} />
                   <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="gross" name="Gross" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={28} />
-                  <Bar dataKey="net" name="Net paid" fill={SERIES[1]} radius={[4, 4, 0, 0]} maxBarSize={28} />
+                  <Bar dataKey="gross" name="Gross" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={28} className="cursor-pointer" onClick={(d) => setDrill({ kind: 'payroll', month: d.period ?? d.payload?.period })} />
+                  <Bar dataKey="net" name="Net paid" fill={SERIES[1]} radius={[4, 4, 0, 0]} maxBarSize={28} className="cursor-pointer" onClick={(d) => setDrill({ kind: 'payroll', month: d.period ?? d.payload?.period })} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           ) : <p className="text-sm text-gray-400 py-16 text-center">No payroll generated yet</p>}
         </Card>
 
-        <Card title="Joiners vs leavers — 12 months" icon={TrendingUp}>
+        <Card title="Joiners vs leavers — 12 months" icon={TrendingUp} right={<span className="text-xs text-gray-500">click a bar</span>}>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={headcountFlow} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barGap={2}>
@@ -357,10 +371,103 @@ const Dashboard = () => {
                 <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} width={40} />
                 <Tooltip cursor={{ fill: '#f3f4f6' }} content={<ChartTip />} />
                 <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="joined" name="Joined" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={20} />
-                <Bar dataKey="left" name="Left" fill={SERIES[1]} radius={[4, 4, 0, 0]} maxBarSize={20} />
+                <Bar dataKey="joined" name="Joined" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={20} className="cursor-pointer" onClick={(d) => setDrill({ kind: 'joined', month: d.period ?? d.payload?.period })} />
+                <Bar dataKey="left" name="Left" fill={SERIES[1]} radius={[4, 4, 0, 0]} maxBarSize={20} className="cursor-pointer" onClick={(d) => setDrill({ kind: 'left', month: d.period ?? d.payload?.period })} />
               </BarChart>
             </ResponsiveContainer>
+          </div>
+        </Card>
+      </div>
+
+      {/* ── Shifts / salary bands / age ───────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <Card title="Present today by shift" icon={Sun} right={<span className="text-xs text-gray-500">click a bar</span>}>
+          {shiftToday.length ? (
+            <div className="h-52">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={shiftToday.map((x) => ({ ...x, label: x.shift === 'general' ? 'General' : x.shift.length <= 2 ? `Shift ${x.shift.toUpperCase()}` : x.shift }))} margin={{ top: 16, right: 8, left: -16, bottom: 0 }}>
+                  <CartesianGrid stroke="#eef0f3" vertical={false} />
+                  <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={false} />
+                  <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} width={40} />
+                  <Tooltip cursor={{ fill: '#f3f4f6' }} content={<ChartTip fmt={(v) => `${v} present`} />} />
+                  <Bar dataKey="present" name="Present" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={44} className="cursor-pointer"
+                    label={{ position: 'top', fontSize: 11, fill: '#374151' }}
+                    onClick={(d) => setDrill({ kind: 'present', shiftId: (d.shiftId ?? d.payload?.shiftId) || 'none' })} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : <p className="text-sm text-gray-400 py-16 text-center">No punches yet today</p>}
+        </Card>
+        <Card title="Salary bands (per month)" icon={IndianRupee} right={<span className="text-xs text-gray-500">click a bar</span>}>
+          <div className="h-52">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={salaryBands} margin={{ top: 16, right: 8, left: -16, bottom: 0 }}>
+                <CartesianGrid stroke="#eef0f3" vertical={false} />
+                <XAxis dataKey="band" tick={{ ...axisTick, fontSize: 10 }} tickLine={false} axisLine={false} interval={0} />
+                <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} width={40} />
+                <Tooltip cursor={{ fill: '#f3f4f6' }} content={<ChartTip fmt={(v) => `${v} employees`} />} />
+                <Bar dataKey="count" name="Employees" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={40} className="cursor-pointer"
+                  label={{ position: 'top', fontSize: 11, fill: '#374151' }}
+                  onClick={(d) => { const b = d.payload || d; setDrill({ kind: 'salary', min: b.min, max: b.max }); }} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+        <Card title="Age groups" icon={CakeIcon} right={<span className="text-xs text-gray-500">Avg {kpi.avgAge} yrs</span>}>
+          <div className="space-y-3 pt-2">
+            {ageBands.map((a) => (
+              <div key={a.bucket} className="flex items-center gap-3 text-xs">
+                <span className="w-16 text-gray-600">{a.bucket}</span>
+                <div className="flex-1"><Meter value={a.count} max={maxAge} /></div>
+                <span className="w-10 text-right font-semibold tabular-nums">{a.count}</span>
+                <span className="w-10 text-right text-gray-400 tabular-nums">{pct(a.count, active)}%</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      {/* ── OT & leave trend + data alerts ─────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <Card title="Overtime hours — 6 months" icon={Timer} right={<span className="text-xs text-gray-500">click a bar</span>}>
+          <div className="h-52">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={monthlyTrends.map((m) => ({ ...m, otHours: num(m.otHours) }))} margin={{ top: 16, right: 8, left: -8, bottom: 0 }}>
+                <CartesianGrid stroke="#eef0f3" vertical={false} />
+                <XAxis dataKey="month" tick={axisTick} tickLine={false} axisLine={false} />
+                <YAxis tick={axisTick} tickLine={false} axisLine={false} width={44} />
+                <Tooltip cursor={{ fill: '#f3f4f6' }} content={<ChartTip fmt={(v) => `${v} h`}
+                  extra={(p) => p && <div className="text-gray-500 mt-1">{p.otEmployees} employees</div>} />} />
+                <Bar dataKey="otHours" name="OT hours" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={36} className="cursor-pointer"
+                  onClick={(d) => setDrill({ kind: 'overtime', month: d.period ?? d.payload?.period })} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+        <Card title="Leave days taken — 6 months" icon={CalendarDays}>
+          <div className="h-52">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={monthlyTrends} margin={{ top: 16, right: 8, left: -16, bottom: 0 }}>
+                <CartesianGrid stroke="#eef0f3" vertical={false} />
+                <XAxis dataKey="month" tick={axisTick} tickLine={false} axisLine={false} />
+                <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} width={40} />
+                <Tooltip cursor={{ fill: '#f3f4f6' }} content={<ChartTip fmt={(v) => `${v} days`} />} />
+                <Bar dataKey="leaveDays" name="Approved leave days" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={36} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+        <Card title="Data needs attention" icon={ShieldAlert} right={<span className="text-xs text-gray-500">active employees</span>}>
+          <div className="divide-y divide-gray-100">
+            {alertList.map((a) => (
+              <button key={a.type} type="button" disabled={!a.n} onClick={() => setDrill({ kind: 'alert', type: a.type })}
+                className="w-full flex items-center justify-between py-2.5 text-sm text-left enabled:hover:bg-gray-50 px-2 -mx-2 rounded-lg disabled:opacity-60">
+                <span className="flex items-center gap-2 text-gray-700">
+                  <span className={`w-2 h-2 rounded-full ${a.n ? 'bg-rose-500' : 'bg-emerald-500'}`} />{a.label}
+                </span>
+                <span className={`font-bold tabular-nums ${a.n ? 'text-rose-700' : 'text-emerald-700'}`}>{a.n ? a.n : 'OK'}</span>
+              </button>
+            ))}
           </div>
         </Card>
       </div>
@@ -426,10 +533,10 @@ const Dashboard = () => {
 
       {/* ── Month money summary ────────────────────────────────── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Kpi icon={Utensils} tone="slate" label={`Canteen ${monthName}`} value={inr(num(month.canteenEmployeeShare) + num(month.canteenCompanyShare))} sub={`Employees ${inr(month.canteenEmployeeShare)} · Company ${inr(month.canteenCompanyShare)}`} />
-        <Kpi icon={Landmark} tone="slate" label="EMI recovery / mo" value={inr(month.monthlyEmiRecovery)} sub={`${month.activeLoans} active loans`} />
-        <Kpi icon={FileText} tone="slate" label="Recruitment" value={recruit.openVacancies ?? '—'} sub={`open vacancies · ${recruit.totalApplications ?? 0} applications`} />
-        <Kpi icon={ClipboardList} tone="slate" label="Resignations in process" value={pending.resignations} sub={`Advances pending ${pending.advances}`} />
+        <Kpi onClick={() => setDrill({ kind: 'canteen' })} icon={Utensils} tone="slate" label={`Canteen ${monthName}`} value={inr(num(month.canteenEmployeeShare) + num(month.canteenCompanyShare))} sub={`Employees ${inr(month.canteenEmployeeShare)} · Company ${inr(month.canteenCompanyShare)}`} />
+        <Kpi onClick={() => setDrill({ kind: 'loans' })} icon={Landmark} tone="slate" label="EMI recovery / mo" value={inr(month.monthlyEmiRecovery)} sub={`${month.activeLoans} active loans`} />
+        <Kpi onClick={() => setDrill({ kind: 'vacancies' })} icon={FileText} tone="slate" label="Recruitment" value={recruit.openVacancies ?? '—'} sub={`open vacancies · ${recruit.totalApplications ?? 0} applications`} />
+        <Kpi onClick={() => setDrill({ kind: 'resignations' })} icon={ClipboardList} tone="slate" label="Resignations in process" value={pending.resignations} sub={`Advances pending ${pending.advances}`} />
       </div>
 
       {/* ── Employee directory ─────────────────────────────────── */}
@@ -512,6 +619,7 @@ const Dashboard = () => {
         </div>
       </Card>
 
+      {drill && <DrillModal query={drill} branchId={branchId} onClose={() => setDrill(null)} onEmployee={setProfileId} />}
       {profileId && <Employee360Modal employeeId={profileId} onClose={() => setProfileId(null)} />}
     </div>
   );
