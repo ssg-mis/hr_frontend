@@ -385,11 +385,11 @@ const MasterData = () => {
                 className="px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 <option value="all">All Employees ({employees.length})</option>
-                <option value="missingBank">⚠️ Missing Bank / IFSC</option>
-                <option value="missingSalary">⚠️ Base Salary = ₹0</option>
-                <option value="missingDesg">⚠️ Missing Designation</option>
-                <option value="missingPan">⚠️ Missing PAN No.</option>
-                <option value="missingDob">⚠️ Missing DOB</option>
+                <option value="missingBank">Missing Bank / IFSC</option>
+                <option value="missingSalary">Base Salary = ₹0</option>
+                <option value="missingDesg">Missing Designation</option>
+                <option value="missingPan">Missing PAN No.</option>
+                <option value="missingDob">Missing DOB</option>
               </select>
             </div>
           </div>
@@ -668,7 +668,7 @@ const MasterData = () => {
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
-                👤 Personal Details
+                Personal Details
               </button>
 
               <button
@@ -679,7 +679,7 @@ const MasterData = () => {
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
-                💼 Work & Designation
+                Work & Designation
               </button>
 
               <button
@@ -690,7 +690,7 @@ const MasterData = () => {
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
-                💳 Bank & KYC
+                Bank & KYC
               </button>
 
               <button
@@ -701,7 +701,7 @@ const MasterData = () => {
                     : 'border-transparent text-slate-500 hover:text-slate-800'
                 }`}
               >
-                💰 Salary & Allowances
+                Salary & Allowances
               </button>
             </div>
 

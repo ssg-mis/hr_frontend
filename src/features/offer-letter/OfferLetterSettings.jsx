@@ -202,7 +202,7 @@ const OfferLetterSettings = () => {
 
   if (loading) return <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500">Loading...</div>;
 
-  const TABS = [['letterhead', '🏢 Letterhead', 'Used by all documents'], ['offer', '📄 Offer Letter', 'Wording, salary table, terms'], ['joining', '🧾 Joining Form', 'Declaration text']];
+  const TABS = [['letterhead', 'Letterhead', 'Used by all documents'], ['offer', 'Offer Letter', 'Wording, salary table, terms'], ['joining', 'Joining Form', 'Declaration text']];
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-5">

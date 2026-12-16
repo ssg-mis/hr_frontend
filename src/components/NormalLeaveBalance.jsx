@@ -31,9 +31,9 @@ const NormalLeaveBalance = ({ employeeId, year, requestedDays = 0, className = '
       </div>
       {bal.pending > 0 && <div>{bal.pending} day(s) already pending approval.</div>}
       {left <= 0 ? (
-        <div className="font-semibold mt-0.5 text-red-700">⚠️ Insufficient Normal Leave balance: 0 day(s) left. This leave cannot be requested.</div>
+        <div className="font-semibold mt-0.5 text-red-700">Insufficient Normal Leave balance: 0 day(s) left. This leave cannot be requested.</div>
       ) : over && (
-        <div className="font-semibold mt-0.5 text-red-700">⚠️ Insufficient balance: only {left} day(s) left. Request {left} day(s) or less (now {requestedDays}).</div>
+        <div className="font-semibold mt-0.5 text-red-700">Insufficient balance: only {left} day(s) left. Request {left} day(s) or less (now {requestedDays}).</div>
       )}
       <div className="text-[11px] opacity-80 mt-0.5">Deducted from the balance once HR approves.</div>
     </div>

@@ -227,7 +227,7 @@ const CanteenScanner = () => {
     <div className="min-h-screen bg-slate-900 text-white flex flex-col font-sans select-none relative overflow-hidden">
       {/* Visual background accents */}
       <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500 rounded-full blur-[140px] opacity-10 pointer-events-none"></div>
-      <div className="absolute bottom-0 left-0 w-80 h-80 bg-pink-500 rounded-full blur-[140px] opacity-10 pointer-events-none"></div>
+      <div className="absolute bottom-0 left-0 w-80 h-80 bg-indigo-600 rounded-full blur-[140px] opacity-10 pointer-events-none"></div>
 
       {/* Header */}
       <header className="bg-slate-800/80 backdrop-blur-md border-b border-slate-700 px-4 py-3 flex items-center justify-between z-10 shrink-0">

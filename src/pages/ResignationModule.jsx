@@ -684,7 +684,7 @@ const ResignationModule = () => {
                 )}
               </div>
               <div className="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50">
-                <button type="button" onClick={() => setRequesting(false)} disabled={submitting} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
+                <button type="button" onClick={() => setRequesting(false)} disabled={submitting} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
                 <button type="submit" disabled={submitting} className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">{submitting ? 'Saving...' : 'Submit Request'}</button>
               </div>
             </form>
@@ -738,7 +738,7 @@ const ResignationModule = () => {
                 </div>
               </div>
               <div className="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50">
-                <button type="button" onClick={() => setApproving(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
+                <button type="button" onClick={() => setApproving(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
                 <button type="submit" disabled={submitting} className="px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-xl">{submitting ? 'Approving...' : 'Approve'}</button>
               </div>
             </form>
@@ -766,7 +766,7 @@ const ResignationModule = () => {
                 </div>
               </div>
               <div className="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50">
-                <button type="button" onClick={() => setScheduling(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
+                <button type="button" onClick={() => setScheduling(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
                 <button type="submit" disabled={submitting} className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">{submitting ? 'Scheduling...' : 'Schedule Meeting'}</button>
               </div>
             </form>
@@ -789,7 +789,7 @@ const ResignationModule = () => {
             <form onSubmit={submitDecision} className="flex flex-col overflow-hidden">
               <div className="p-6 space-y-4 overflow-y-auto custom-scrollbar">
                 {meetingHistory.filter((m) => m.outcome).length > 0 && (
-                  <div className="bg-gray-50 p-3 rounded-xl border border-gray-150 space-y-1 max-h-28 overflow-y-auto">
+                  <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 space-y-1 max-h-28 overflow-y-auto">
                     <span className="text-xs font-bold text-gray-500 uppercase tracking-wide">Previous Meetings</span>
                     {meetingHistory.filter((m) => m.outcome).map((m) => (
                       <div key={m.id} className="text-xs text-gray-600 flex justify-between">
@@ -801,13 +801,13 @@ const ResignationModule = () => {
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">Decision</label>
                   <div className="grid grid-cols-3 gap-2">
-                    <button type="button" onClick={() => setDecision('Stay')} className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-bold transition-colors ${decision === 'Stay' ? 'bg-green-50 border-green-300 text-green-700' : 'bg-white border-gray-250 text-gray-600 hover:bg-gray-50'}`}>
+                    <button type="button" onClick={() => setDecision('Stay')} className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-bold transition-colors ${decision === 'Stay' ? 'bg-green-50 border-green-300 text-green-700' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
                       <Check size={14} /> Stay
                     </button>
-                    <button type="button" onClick={() => setDecision('Negative')} className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-bold transition-colors ${decision === 'Negative' ? 'bg-red-50 border-red-300 text-red-700' : 'bg-white border-gray-250 text-gray-600 hover:bg-gray-50'}`}>
+                    <button type="button" onClick={() => setDecision('Negative')} className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-bold transition-colors ${decision === 'Negative' ? 'bg-red-50 border-red-300 text-red-700' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
                       <ThumbsDown size={14} /> Negative
                     </button>
-                    <button type="button" onClick={() => setDecision('Pending')} className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-bold transition-colors ${decision === 'Pending' ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-white border-gray-250 text-gray-600 hover:bg-gray-50'}`}>
+                    <button type="button" onClick={() => setDecision('Pending')} className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-bold transition-colors ${decision === 'Pending' ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'}`}>
                       <Pause size={14} /> Pending
                     </button>
                   </div>
@@ -855,7 +855,7 @@ const ResignationModule = () => {
                         <div className="space-y-2">
                           <span className="block text-sm font-semibold text-gray-700">Clearance Checklist</span>
                           
-                          <label className="flex items-start gap-2.5 p-2 rounded-lg border border-gray-250 bg-white cursor-pointer">
+                          <label className="flex items-start gap-2.5 p-2 rounded-lg border border-gray-200 bg-white cursor-pointer">
                             <input type="checkbox" checked={checklist.assetClearance} onChange={() => setChecklist(prev => ({ ...prev, assetClearance: !prev.assetClearance }))} className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 mt-0.5" />
                             <div>
                               <span className="text-xs font-semibold text-gray-800">Asset Clearance</span>
@@ -863,7 +863,7 @@ const ResignationModule = () => {
                             </div>
                           </label>
 
-                          <label className="flex items-start gap-2.5 p-2 rounded-lg border border-gray-250 bg-white cursor-pointer">
+                          <label className="flex items-start gap-2.5 p-2 rounded-lg border border-gray-200 bg-white cursor-pointer">
                             <input type="checkbox" checked={checklist.departmentClearance} onChange={() => setChecklist(prev => ({ ...prev, departmentClearance: !prev.departmentClearance }))} className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 mt-0.5" />
                             <div>
                               <span className="text-xs font-semibold text-gray-800">Department Clearance</span>
@@ -871,7 +871,7 @@ const ResignationModule = () => {
                             </div>
                           </label>
 
-                          <div className="p-2 rounded-lg border border-gray-250 bg-white space-y-2">
+                          <div className="p-2 rounded-lg border border-gray-200 bg-white space-y-2">
                             <label className="flex items-start gap-2.5 cursor-pointer">
                               <input type="checkbox" checked={checklist.handover} onChange={() => setChecklist(prev => ({ ...prev, handover: !prev.handover, ...(prev.handover ? { handoverEmployeeId: '' } : {}) }))} className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 mt-0.5" />
                               <div>
@@ -950,7 +950,7 @@ const ResignationModule = () => {
                 </div>
               </div>
               <div className="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50">
-                <button type="button" onClick={() => setDeciding(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
+                <button type="button" onClick={() => setDeciding(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
                 <button type="submit" disabled={submitting} className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">{submitting ? 'Saving...' : 'Confirm Decision'}</button>
               </div>
             </form>
@@ -993,7 +993,7 @@ const ResignationModule = () => {
               </div>
             </div>
             <div className="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50">
-              <button type="button" onClick={() => setSettingNotice(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
+              <button type="button" onClick={() => setSettingNotice(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
               <button type="button" onClick={saveNotice} disabled={submitting} className="px-5 py-2.5 border border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-semibold rounded-xl">Save</button>
               <button type="button" onClick={markLeft} disabled={submitting} className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">{submitting ? 'Saving...' : 'Mark as Left'}</button>
             </div>

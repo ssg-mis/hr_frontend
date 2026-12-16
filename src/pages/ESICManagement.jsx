@@ -172,7 +172,7 @@ const ESICManagement = () => {
         {/* Header Banner */}
         <div className="border-b border-gray-200 pb-4">
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <ShieldCheck size={28} className="text-teal-600" />
+            <ShieldCheck size={28} className="text-indigo-600" />
             <span>My ESIC Details</span>
           </h1>
           <p className="text-sm text-gray-500 mt-1">
@@ -182,7 +182,7 @@ const ESICManagement = () => {
 
         {loading ? (
           <div className="flex justify-center items-center py-20">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-teal-600"></div>
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-600"></div>
           </div>
         ) : myEsicData ? (
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-6">
@@ -196,7 +196,7 @@ const ESICManagement = () => {
                 </p>
               </div>
 
-              <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 self-start sm:self-auto">
+              <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 self-start sm:self-auto">
                 <CheckCircle size={14} />
                 <span>ESIC Active (4% Contribution)</span>
               </span>
@@ -204,10 +204,10 @@ const ESICManagement = () => {
 
             {/* ESIC Contribution Breakdown Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-              <div className="p-4 bg-teal-50/50 rounded-2xl border border-teal-100">
-                <span className="text-xs text-teal-700 font-bold uppercase tracking-wider">Employee Cut (0.75%)</span>
-                <p className="text-xl font-extrabold text-teal-900 mt-1">
-                  ₹{myEsicData.employeeContribution?.toLocaleString()} <span className="text-xs font-normal text-teal-700">/ mo</span>
+              <div className="p-4 bg-indigo-50/50 rounded-2xl border border-indigo-100">
+                <span className="text-xs text-indigo-700 font-bold uppercase tracking-wider">Employee Cut (0.75%)</span>
+                <p className="text-xl font-extrabold text-indigo-900 mt-1">
+                  ₹{myEsicData.employeeContribution?.toLocaleString()} <span className="text-xs font-normal text-indigo-700">/ mo</span>
                 </p>
               </div>
 
@@ -218,10 +218,10 @@ const ESICManagement = () => {
                 </p>
               </div>
 
-              <div className="p-4 bg-purple-50/50 rounded-2xl border border-purple-100">
-                <span className="text-xs text-purple-700 font-bold uppercase tracking-wider">Total Monthly ESIC (4.0%)</span>
-                <p className="text-xl font-extrabold text-purple-900 mt-1">
-                  ₹{myEsicData.totalEsic?.toLocaleString()} <span className="text-xs font-normal text-purple-700">/ mo</span>
+              <div className="p-4 bg-slate-50/50 rounded-2xl border border-slate-100">
+                <span className="text-xs text-slate-700 font-bold uppercase tracking-wider">Total Monthly ESIC (4.0%)</span>
+                <p className="text-xl font-extrabold text-slate-900 mt-1">
+                  ₹{myEsicData.totalEsic?.toLocaleString()} <span className="text-xs font-normal text-slate-700">/ mo</span>
                 </p>
               </div>
             </div>
@@ -233,9 +233,9 @@ const ESICManagement = () => {
               </p>
             </div>
 
-            <div className="bg-teal-50 border border-teal-150 rounded-2xl p-4 flex items-start gap-3">
-              <AlertCircle size={20} className="text-teal-600 shrink-0 mt-0.5" />
-              <div className="text-xs text-teal-900 leading-relaxed">
+            <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 flex items-start gap-3">
+              <AlertCircle size={20} className="text-indigo-600 shrink-0 mt-0.5" />
+              <div className="text-xs text-indigo-900 leading-relaxed">
                 <strong className="font-semibold">ESIC Statutory Calculation:</strong>
                 <p className="mt-0.5">
                   ESIC is calculated on your overall monthly gross salary (Base Salary + Allowances).
@@ -259,7 +259,7 @@ const ESICManagement = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between border-b border-gray-200 pb-4 gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <ShieldCheck size={28} className="text-teal-600" />
+            <ShieldCheck size={28} className="text-indigo-600" />
             <span>ESIC Management</span>
           </h1>
           <p className="text-sm text-gray-500 mt-1">
@@ -276,7 +276,7 @@ const ESICManagement = () => {
               <p className="text-xs font-bold uppercase tracking-wider text-gray-400">Total Employees</p>
               <h3 className="text-2xl font-extrabold text-gray-900 mt-1">{totalEmployeesCount}</h3>
             </div>
-            <div className="p-2.5 rounded-xl bg-teal-50 text-teal-600">
+            <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-600">
               <Users size={20} />
             </div>
           </div>
@@ -286,9 +286,9 @@ const ESICManagement = () => {
           <div className="flex justify-between items-start">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-gray-400">Employee ESIC (0.75%)</p>
-              <h3 className="text-2xl font-extrabold text-teal-600 mt-1">{fmtINR(totalEmployeeEsic)}</h3>
+              <h3 className="text-2xl font-extrabold text-gray-900 mt-1">{fmtINR(totalEmployeeEsic)}</h3>
             </div>
-            <div className="p-2.5 rounded-xl bg-teal-50 text-teal-600">
+            <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-600">
               <ShieldCheck size={20} />
             </div>
           </div>
@@ -310,9 +310,9 @@ const ESICManagement = () => {
           <div className="flex justify-between items-start">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-gray-400">Total Monthly ESIC (4.0%)</p>
-              <h3 className="text-2xl font-extrabold text-purple-600 mt-1">{fmtINR(totalCombinedEsic)}</h3>
+              <h3 className="text-2xl font-extrabold text-indigo-700 mt-1">{fmtINR(totalCombinedEsic)}</h3>
             </div>
-            <div className="p-2.5 rounded-xl bg-purple-50 text-purple-600">
+            <div className="p-2.5 rounded-xl bg-slate-50 text-slate-600">
               <DollarSign size={20} />
             </div>
           </div>
@@ -320,9 +320,9 @@ const ESICManagement = () => {
       </div>
 
       {/* Rules Notice */}
-      <div className="bg-gradient-to-r from-teal-50 to-indigo-50 border border-teal-100 rounded-2xl p-4 flex items-start gap-3">
-        <AlertCircle size={20} className="text-teal-600 shrink-0 mt-0.5" />
-        <div className="text-xs text-teal-900 leading-relaxed">
+      <div className="bg-gradient-to-r from-indigo-50 to-indigo-50 border border-indigo-100 rounded-2xl p-4 flex items-start gap-3">
+        <AlertCircle size={20} className="text-indigo-600 shrink-0 mt-0.5" />
+        <div className="text-xs text-indigo-900 leading-relaxed">
           <strong className="font-semibold">ESIC Scheme Calculation:</strong>
           <ul className="list-disc list-inside mt-1 space-y-0.5">
             <li><strong>Overall Salary Base:</strong> Calculated on total gross salary (Base Salary + Allowances).</li>
@@ -347,7 +347,7 @@ const ESICManagement = () => {
               setPage(1);
               fetchEsicRecords(1, val, departmentFilter);
             }}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none"
+            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"
           />
         </div>
 
@@ -362,7 +362,7 @@ const ESICManagement = () => {
                 setPage(1);
                 fetchEsicRecords(1, searchTerm, val);
               }}
-              className="border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none bg-white font-medium"
+              className="border border-gray-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white font-medium"
             >
               {departments.map((d) => (
                 <option key={d} value={d}>
@@ -378,7 +378,7 @@ const ESICManagement = () => {
       <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
         {loading ? (
           <div className="flex justify-center items-center py-20">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-teal-600"></div>
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-600"></div>
           </div>
         ) : records.length === 0 ? (
           <div className="p-8 text-center text-gray-400">
@@ -396,14 +396,14 @@ const ESICManagement = () => {
                     <th className="px-4 py-4 text-right">Base</th>
                     <th className="px-4 py-4 text-right">Allowance</th>
                     <th className="px-4 py-4 text-right font-bold">Overall Salary</th>
-                    <th className="px-4 py-4 text-right text-teal-700">Emp ESIC (0.75%)</th>
+                    <th className="px-4 py-4 text-right text-indigo-700">Emp ESIC (0.75%)</th>
                     <th className="px-4 py-4 text-right text-indigo-700">Company (3.25%)</th>
-                    <th className="px-4 py-4 text-right font-bold text-purple-700">Total ESIC (4%)</th>
+                    <th className="px-4 py-4 text-right font-bold text-slate-700">Total ESIC (4%)</th>
                     <th className="px-4 py-4">ESIC No</th>
                     {canEdit && <th className="px-4 py-4 text-right">Actions</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-150 text-sm">
+                <tbody className="divide-y divide-gray-100 text-sm">
                   {records.map((rec) => (
                     <tr key={rec.employeeId} className="hover:bg-gray-50/50 transition">
                       <td className="px-4 py-4 font-semibold text-gray-900">{rec.employeeCode}</td>
@@ -412,9 +412,9 @@ const ESICManagement = () => {
                       <td className="px-4 py-4 text-right text-gray-700">{fmtINR(rec.baseSalary)}</td>
                       <td className="px-4 py-4 text-right text-gray-700">{fmtINR(rec.allowanceSalary)}</td>
                       <td className="px-4 py-4 text-right font-bold text-gray-900">{fmtINR(rec.overallSalary)}</td>
-                      <td className="px-4 py-4 text-right font-medium text-teal-600">{fmtINR(rec.employeeContribution)}</td>
+                      <td className="px-4 py-4 text-right font-medium text-indigo-600">{fmtINR(rec.employeeContribution)}</td>
                       <td className="px-4 py-4 text-right font-medium text-indigo-600">{fmtINR(rec.companyContribution)}</td>
-                      <td className="px-4 py-4 text-right font-bold text-purple-700 bg-purple-50/30">{fmtINR(rec.totalEsic)}</td>
+                      <td className="px-4 py-4 text-right font-bold text-slate-700 bg-slate-50/30">{fmtINR(rec.totalEsic)}</td>
                       <td className="px-4 py-4 font-mono text-xs text-gray-700">
                         {rec.esicNumber ? rec.esicNumber : <span className="text-gray-300 italic">Not set</span>}
                       </td>
@@ -422,7 +422,7 @@ const ESICManagement = () => {
                         <td className="px-4 py-4 text-right">
                           <button
                             onClick={() => handleOpenEditModal(rec)}
-                            className="inline-flex items-center gap-1.5 text-xs text-teal-600 hover:text-teal-900 font-semibold border border-teal-200 rounded-lg px-3 py-1.5 bg-teal-50/50 hover:bg-teal-50 transition cursor-pointer"
+                            className="inline-flex items-center gap-1.5 text-xs text-indigo-600 hover:text-indigo-900 font-semibold border border-indigo-200 rounded-lg px-3 py-1.5 bg-indigo-50/50 hover:bg-indigo-50 transition cursor-pointer"
                           >
                             <Edit2 size={14} />
                             <span>Edit</span>
@@ -512,7 +512,7 @@ const ESICManagement = () => {
                   <span>Overall Salary:</span>
                   <span>{fmtINR(editingRecord.overallSalary)}</span>
                 </div>
-                <div className="flex justify-between text-teal-700 pt-1">
+                <div className="flex justify-between text-indigo-700 pt-1">
                   <span>Employee ESIC Cut (0.75%):</span>
                   <span className="font-bold">{fmtINR(editingRecord.employeeContribution)}</span>
                 </div>
@@ -531,7 +531,7 @@ const ESICManagement = () => {
                   placeholder="e.g. 31000987654321098"
                   value={editForm.esicNumber}
                   onChange={(e) => setEditForm({ ...editForm, esicNumber: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-teal-500 focus:outline-none font-mono"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none font-mono"
                 />
               </div>
 
@@ -541,7 +541,7 @@ const ESICManagement = () => {
                   id="isOptedIn"
                   checked={editForm.isOptedIn}
                   onChange={(e) => setEditForm({ ...editForm, isOptedIn: e.target.checked })}
-                  className="w-4 h-4 text-teal-600 rounded border-gray-300 focus:ring-teal-500"
+                  className="w-4 h-4 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500"
                 />
                 <label htmlFor="isOptedIn" className="text-xs font-medium text-gray-800 cursor-pointer">
                   Enable ESIC Deduction & Contribution for this employee
@@ -559,7 +559,7 @@ const ESICManagement = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-xl transition shadow-sm cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   {submitting ? "Saving..." : "Save ESIC Details"}
                 </button>

@@ -325,7 +325,7 @@ const Sidebar = ({ onClose }) => {
     <>
       {/* Mobile menu button - visible only on mobile */}
       <button
-        className="md:hidden fixed top-4 left-4 z-50 p-2 bg-indigo-900 text-white rounded-md shadow-md"
+        className="md:hidden fixed top-4 left-4 z-50 p-2 bg-indigo-950 text-white rounded-md shadow-md"
         onClick={() => setIsOpen(true)}
       >
         <Menu size={24} />
@@ -333,7 +333,7 @@ const Sidebar = ({ onClose }) => {
 
       {/* Tablet menu button - visible on tablet (hidden on mobile and desktop) */}
       <button
-        className="hidden md:block lg:hidden fixed top-4 left-4 z-50 p-2 bg-indigo-900 text-white rounded-md shadow-md"
+        className="hidden md:block lg:hidden fixed top-4 left-4 z-50 p-2 bg-indigo-950 text-white rounded-md shadow-md"
         onClick={() => setIsOpen(true)}
       >
         <Menu size={24} />
@@ -402,13 +402,15 @@ const SidebarContent = ({
   handleLogout,
 }) => (
   <div
-    className={`flex flex-col h-full ${isCollapsed ? "w-16" : "w-64"} bg-indigo-900 text-white`}
+    className={`flex flex-col h-full ${isCollapsed ? "w-16" : "w-64"} bg-indigo-950 text-white`}
   >
     {/* Header */}
-    <div className="flex items-center justify-between p-5 border-b border-indigo-800 shrink-0">
+    <div className="flex items-center justify-between p-5 border-b border-white/10 shrink-0">
       {!isCollapsed && (
-        <h1 className="text-xl font-bold flex items-center gap-2 text-white">
-          <Users size={24} />
+        <h1 className="text-xl font-extrabold tracking-tight flex items-center gap-2.5 text-white">
+          <span className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shadow-sm">
+            <Users size={18} />
+          </span>
           <span>HR FMS</span>
           {user?.role && (
             <span className="text-xs bg-white bg-opacity-20 px-2 py-1 rounded capitalize">
@@ -437,8 +439,8 @@ const SidebarContent = ({
               <button
                 onClick={item.toggle}
                 className={`flex items-center justify-between w-full py-2.5 px-4 rounded-lg transition-colors ${item.isOpen
-                  ? "bg-indigo-800 text-white"
-                  : "text-indigo-100 hover:bg-indigo-800 hover:text-white"
+                  ? "bg-indigo-900 text-white"
+                  : "text-indigo-100 hover:bg-indigo-900 hover:text-white"
                   }`}
               >
                 <div className="flex items-center">
@@ -464,8 +466,8 @@ const SidebarContent = ({
                       to={subItem.path}
                       className={({ isActive }) =>
                         `flex items-center py-2 px-4 rounded-lg transition-colors ${isActive
-                          ? "bg-indigo-700 text-white"
-                          : "text-indigo-100 hover:bg-indigo-800 hover:text-white"
+                          ? "bg-indigo-600 text-white font-semibold shadow-sm"
+                          : "text-indigo-200 hover:bg-indigo-900 hover:text-white"
                         }`
                       }
                       onClick={onClose}
@@ -485,8 +487,8 @@ const SidebarContent = ({
             to={item.path}
             className={({ isActive }) =>
               `flex items-center py-2.5 px-4 rounded-lg transition-colors ${isActive
-                ? "bg-indigo-800 text-white"
-                : "text-indigo-100 hover:bg-indigo-800 hover:text-white"
+                ? "bg-indigo-600 text-white font-semibold shadow-sm"
+                : "text-indigo-100 hover:bg-indigo-900 hover:text-white"
               }`
             }
             onClick={onClose}
@@ -499,7 +501,7 @@ const SidebarContent = ({
     </nav>
 
     {/* Footer - Always visible */}
-    <div className="p-4 border-t border-white border-opacity-20 shrink-0">
+    <div className="p-4 border-t border-white/10 shrink-0">
       <div className="flex items-center space-x-4 mb-4">
         <div className="flex items-center space-x-2 cursor-pointer">
           <div className="w-9 h-9 rounded-full bg-indigo-100 flex items-center justify-center">
@@ -510,7 +512,7 @@ const SidebarContent = ({
             <p className="text-sm font-medium text-white truncate max-w-[120px]">
               {user?.name || user?.Name || user?.Username || "Guest"}
             </p>
-            <p className="text-xs text-white capitalize">
+            <p className="text-xs text-indigo-200 capitalize">
               {getRoleDisplayLabel(user)}
             </p>
           </div>

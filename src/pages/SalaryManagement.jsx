@@ -445,7 +445,7 @@ const SalaryManagement = () => {
         >
           <span>Approval Requests</span>
           {requests.filter(r => r.status === 'Pending HR' || r.status === 'Pending HOD').length > 0 && (
-            <span className="bg-amber-500 text-white text-xs px-2 py-0.5 rounded-full font-bold">
+            <span className="bg-amber-100 text-amber-800 text-xs px-2 py-0.5 rounded-full font-bold">
               {requests.filter(r => r.status === 'Pending HR' || r.status === 'Pending HOD').length}
             </span>
           )}
@@ -584,7 +584,7 @@ const SalaryManagement = () => {
                           <div className="flex justify-center gap-2">
                             <button
                               onClick={() => openManualChange(emp)}
-                              className="px-2.5 py-1.5 bg-indigo-50 text-indigo-650 rounded-lg hover:bg-indigo-100 text-xs font-semibold transition-all"
+                              className="px-2.5 py-1.5 bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 text-xs font-semibold transition-all"
                             >
                               Change Manually
                             </button>
@@ -948,7 +948,7 @@ const SalaryManagement = () => {
             </div>
             <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
               <span className="text-slate-400 text-xs font-bold uppercase tracking-wider block mb-1">Company Holidays</span>
-              <span className="text-2xl font-bold text-slate-850">
+              <span className="text-2xl font-bold text-slate-800">
                 {calendarEvents.filter(e => e.type === 'holiday').length} Days
               </span>
               <span className="text-[10px] text-slate-400 block mt-1">Fetched from company calendar</span>
@@ -963,7 +963,7 @@ const SalaryManagement = () => {
             </div>
             <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
               <span className="text-slate-400 text-xs font-bold uppercase tracking-wider block mb-1">Active Employees</span>
-              <span className="text-2xl font-bold text-indigo-650">{salaries.length}</span>
+              <span className="text-2xl font-bold text-indigo-700">{salaries.length}</span>
             </div>
           </div>
 
@@ -992,7 +992,7 @@ const SalaryManagement = () => {
                   <span>Configure Company Week Offs</span>
                 </button>
               </div>
-              <div className="text-xs text-slate-450 font-bold uppercase tracking-wider text-right">
+              <div className="text-xs text-slate-400 font-bold uppercase tracking-wider text-right">
                 Formula: ((Gross Salary) / 365) * (Present + Week Offs + Holidays)
               </div>
             </div>
@@ -1049,7 +1049,7 @@ const SalaryManagement = () => {
                           <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-semibold text-slate-600">
                             {companyHols}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-bold text-emerald-650">
+                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-bold text-emerald-700">
                             ₹{bonus.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                           </td>
                         </tr>
@@ -1078,7 +1078,7 @@ const SalaryManagement = () => {
             </div>
             <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
               <span className="text-slate-400 text-xs font-bold uppercase tracking-wider block mb-1">Outstanding Balance</span>
-              <span className="text-2xl font-bold text-rose-650">
+              <span className="text-2xl font-bold text-rose-700">
                 ₹{advanceRequests
                   .filter(r => r.status === 'Approved')
                   .reduce((sum, r) => sum + (Number(r.amount) - Number(r.totalRecovered)), 0)
@@ -1087,7 +1087,7 @@ const SalaryManagement = () => {
             </div>
             <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
               <span className="text-slate-400 text-xs font-bold uppercase tracking-wider block mb-1">Total Recovered</span>
-              <span className="text-2xl font-bold text-emerald-600">
+              <span className="text-2xl font-bold text-emerald-700">
                 ₹{advanceRecoveries
                   .reduce((sum, r) => sum + Number(r.amount), 0)
                   .toLocaleString('en-IN', { minimumFractionDigits: 2 })}
@@ -1095,7 +1095,7 @@ const SalaryManagement = () => {
             </div>
             <div className="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
               <span className="text-slate-400 text-xs font-bold uppercase tracking-wider block mb-1">Pending Approvals</span>
-              <span className="text-2xl font-bold text-amber-500">
+              <span className="text-2xl font-bold text-amber-700">
                 {advanceRequests.filter(r => r.status === 'Pending HOD' || r.status === 'Pending HR').length}
               </span>
             </div>
@@ -1196,7 +1196,7 @@ const SalaryManagement = () => {
                               )}
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap text-right">
-                              <div className="text-xs font-semibold text-slate-650">
+                              <div className="text-xs font-semibold text-slate-700">
                                 Rec: ₹{rec.toLocaleString('en-IN')} / Out: ₹{outstanding.toLocaleString('en-IN')}
                               </div>
                               <div className="w-24 bg-slate-100 rounded-full h-1.5 mt-1 ml-auto overflow-hidden">
@@ -1323,7 +1323,7 @@ const SalaryManagement = () => {
                                   </button>
                                 )}
                                 {req.status === 'Approved' && outstanding <= 0 && (
-                                  <span className="text-xs text-emerald-650 font-bold">Paid</span>
+                                  <span className="text-xs text-emerald-700 font-bold">Paid</span>
                                 )}
                                 {req.status === 'Rejected' && (
                                   <span className="text-xs text-slate-400">Closed</span>
@@ -1366,7 +1366,7 @@ const SalaryManagement = () => {
                             <div className="text-sm font-semibold text-slate-800">{rec.employeeName}</div>
                             <div className="text-xs text-slate-400">{rec.employeeCode}</div>
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-bold text-emerald-650">
+                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-bold text-emerald-700">
                             ₹{Number(rec.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600 font-semibold">
@@ -1728,7 +1728,7 @@ const SalaryManagement = () => {
             </button>
 
             <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2 mb-4">
-              <Gift className="text-indigo-650 w-5 h-5" />
+              <Gift className="text-indigo-700 w-5 h-5" />
               <span>Configure Company-Wide Week Offs</span>
             </h3>
 
@@ -1761,7 +1761,7 @@ const SalaryManagement = () => {
                             }
                           });
                         }}
-                        className={`h-4.5 w-4.5 rounded text-indigo-650 focus:ring-indigo-500 ${isSunday ? 'text-slate-300' : 'cursor-pointer'}`}
+                        className={`h-4.5 w-4.5 rounded text-indigo-700 focus:ring-indigo-500 ${isSunday ? 'text-slate-300' : 'cursor-pointer'}`}
                       />
                     </label>
                   );
@@ -1770,7 +1770,7 @@ const SalaryManagement = () => {
 
               <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100 text-xs flex justify-between items-center">
                 <span className="font-bold text-slate-600 uppercase">Annual Week Offs Count</span>
-                <span className="text-sm font-extrabold text-indigo-650 bg-indigo-50 border border-indigo-100 px-3 py-1 rounded-full">
+                <span className="text-sm font-extrabold text-indigo-700 bg-indigo-50 border border-indigo-100 px-3 py-1 rounded-full">
                   {Array.from(new Set([...tempWeekOffs, 'Sunday'])).length * 52} Days
                 </span>
               </div>
@@ -1828,7 +1828,7 @@ const SalaryManagement = () => {
             </button>
 
             <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2 mb-4">
-              <CreditCard className="text-indigo-650 w-5 h-5" />
+              <CreditCard className="text-indigo-700 w-5 h-5" />
               <span>Raise Advance Salary Request</span>
             </h3>
 

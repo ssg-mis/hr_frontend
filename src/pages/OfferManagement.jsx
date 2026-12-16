@@ -295,7 +295,7 @@ const OfferManagement = () => {
                             <button onClick={() => recordResponse(c, true)} className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-green-200 text-green-700 hover:bg-green-50 rounded-lg text-xs font-semibold transition-colors">
                               <ThumbsUp size={13} /> Accepted
                             </button>
-                            <button onClick={() => recordResponse(c, false)} className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-red-200 text-red-650 hover:bg-red-50 rounded-lg text-xs font-semibold transition-colors">
+                            <button onClick={() => recordResponse(c, false)} className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-red-200 text-red-700 hover:bg-red-50 rounded-lg text-xs font-semibold transition-colors">
                               <ThumbsDown size={13} /> Declined
                             </button>
                           </div>
@@ -344,7 +344,7 @@ const OfferManagement = () => {
                 {offerWarning && (
                   <div className="bg-red-50 text-red-800 p-4 rounded-xl border border-red-200 text-sm font-semibold flex flex-col gap-1">
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-red-650 animate-pulse" />
+                      <div className="w-2 h-2 rounded-full bg-red-700 animate-pulse" />
                       <span>Slots Limit Exceeded Warning</span>
                     </div>
                     <p className="text-xs text-red-600 font-medium leading-relaxed mt-1">
@@ -369,7 +369,7 @@ const OfferManagement = () => {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1">Total Offered Salary (Auto)</label>
-                    <input type="number" name="offeredSalary" readOnly disabled value={form.offeredSalary} className="w-full border border-gray-255 bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-550 focus:outline-none cursor-not-allowed" />
+                    <input type="number" name="offeredSalary" readOnly disabled value={form.offeredSalary} className="w-full border border-gray-255 bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-500 focus:outline-none cursor-not-allowed" />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1">Target Joining Date *</label>
@@ -382,7 +382,7 @@ const OfferManagement = () => {
                 </div>
               </div>
               <div className="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50 shrink-0">
-                <button type="button" onClick={() => { setOffering(null); setOfferWarning(''); setShouldBypassLimit(false); }} disabled={submitting} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
+                <button type="button" onClick={() => { setOffering(null); setOfferWarning(''); setShouldBypassLimit(false); }} disabled={submitting} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
                 <button
                   type="submit"
                   disabled={submitting || offering.vacancyStatus === 'Closed' || offering.hasFilledCandidate}

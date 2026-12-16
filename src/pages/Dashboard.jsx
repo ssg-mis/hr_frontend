@@ -11,7 +11,8 @@ import {
 import { api } from '../lib/api';
 import useAuthStore from '../store/authStore';
 import { fmtDate } from '../lib/dateFormat';
-import Employee360Modal from '../components/dashboard/Employee360Modal';
+import Employee360Modal, { Employee360View } from '../components/dashboard/Employee360Modal';
+import SearchableEmployeeSelect from '../components/SearchableEmployeeSelect';
 import DrillModal from '../components/dashboard/DrillModal';
 import { SERIES, inr, num, ChartTip } from '../components/dashboard/dashboardUtils';
 
@@ -93,13 +94,53 @@ const PersonRow = ({ onClick, title, sub, right }) => (
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    MAIN DASHBOARD
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+// IST calendar date (YYYY-MM-DD), offset in days from today
+const istYmd = (offsetDays = 0) => new Date(Date.now() + 5.5 * 3600e3 + offsetDays * 86400e3).toISOString().slice(0, 10);
+const ymdLbl = (s) => (s ? String(s).slice(0, 10).split('-').reverse().join('/') : '');
+const lastMonthRange = (today) => {
+  const [y, m] = today.split('-').map(Number);
+  const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+  const last = new Date(Date.UTC(py, pm, 0)).getUTCDate();
+  const mm = String(pm).padStart(2, '0');
+  return { from: `${py}-${mm}-01`, to: `${py}-${mm}-${last}` };
+};
+
 const Dashboard = () => {
   const isEmployeeOnly = useAuthStore((s) => s.isEmployeeOnly);
   const isAdmin = useAuthStore((s) => s.isAdmin);
   const isHR = useAuthStore((s) => s.isHR);
   const navigate = useNavigate();
 
-  const [branchId, setBranchId] = useState(''); // '' = all companies
+  const [branchId, setBranchIdRaw] = useState(''); // '' = all companies
+  const [deptId, setDeptIdRaw] = useState(''); // '' = all departments
+  const [employeeId, setEmployeeId] = useState(''); // set → the dashboard becomes this employee's dashboard
+  const [filterOpts, setFilterOpts] = useState({ departments: [], employees: [] });
+  // Choosing a wider filter clears the narrower ones
+  const setBranchId = (v) => { setBranchIdRaw(v); setDeptIdRaw(''); setEmployeeId(''); };
+  const setDeptId = (v) => { setDeptIdRaw(v); setEmployeeId(''); };
+  // Date range: inputs edit a draft; only "Apply" changes the applied range (empty = default: this month / today)
+  const todayYmd = istYmd(0);
+  const [range, setRange] = useState({ from: '', to: '' });
+  const [draft, setDraft] = useState({ from: '', to: '' });
+  const draftError = !draft.from || !draft.to ? 'Choose both From and To dates'
+    : draft.from > draft.to ? 'From date must be before To date'
+    : draft.to > todayYmd ? 'To date cannot be in the future' : '';
+  const draftDirty = draft.from !== range.from || draft.to !== range.to;
+  const applyRange = (r = draft) => { setDraft(r); setRange(r); };
+  const resetRange = () => applyRange({ from: '', to: '' });
+  const presets = [
+    { label: 'This month', from: `${todayYmd.slice(0, 8)}01`, to: todayYmd },
+    { label: 'Last month', ...lastMonthRange(todayYmd) },
+    { label: 'Last 7 days', from: istYmd(-6), to: todayYmd },
+    { label: 'Last 90 days', from: istYmd(-89), to: todayYmd },
+  ];
+  const scopeQs = () => {
+    const p = new URLSearchParams();
+    if (branchId) p.set('branchId', branchId);
+    if (deptId) p.set('departmentId', deptId);
+    if (range.from && range.to) { p.set('from', range.from); p.set('to', range.to); }
+    return p;
+  };
   const [companies, setCompanies] = useState([]);
   const [overview, setOverview] = useState(null);
   const [recruit, setRecruit] = useState({});
@@ -126,11 +167,12 @@ const Dashboard = () => {
     const load = async () => {
       if (firstLoad.current) setLoading(true); else setRefreshing(true);
       setError(null);
-      const q = branchId ? `?branchId=${branchId}` : '';
+      const qs = scopeQs().toString();
+      const q = qs ? `?${qs}` : '';
       try {
         const [ov, cs, st] = await Promise.all([
           api.get(`/dashboard/overview${q}`),
-          api.get('/dashboard/company-summary').catch(() => ({ data: [] })),
+          api.get(`/dashboard/company-summary?${new URLSearchParams({ ...(deptId && { departmentId: deptId }), ...(range.to && { date: range.to }) })}`).catch(() => ({ data: [] })),
           api.get('/dashboard/stats').catch(() => ({ data: {} })),
         ]);
         setOverview(ov.data);
@@ -144,15 +186,27 @@ const Dashboard = () => {
       }
     };
     load();
-  }, [isEmployeeOnly, navigate, branchId, reloadKey]);
+  }, [isEmployeeOnly, navigate, branchId, deptId, range, reloadKey]);
 
   useEffect(() => {
     if (isEmployeeOnly) return;
-    const p = new URLSearchParams({ status: peopleStatus });
-    if (branchId) p.set('branchId', branchId);
+    const p = scopeQs();
+    p.set('status', peopleStatus);
     api.get(`/dashboard/employees?${p}`).then((r) => setPeople(r.data || [])).catch(() => setPeople([]));
     setPage(0);
-  }, [isEmployeeOnly, branchId, peopleStatus, reloadKey]);
+  }, [isEmployeeOnly, branchId, deptId, peopleStatus, range, reloadKey]);
+
+  // Department / employee dropdown options for the chosen company (and department)
+  useEffect(() => {
+    if (isEmployeeOnly) return;
+    const qs = scopeQs().toString();
+    api.get(`/dashboard/filters${qs ? `?${qs}` : ''}`)
+      .then((r) => setFilterOpts(r.data || { departments: [], employees: [] }))
+      .catch(() => setFilterOpts({ departments: [], employees: [] }));
+  }, [isEmployeeOnly, branchId, deptId]);
+  const employeeOptions = useMemo(() => filterOpts.employees.map((x) => ({
+    id: x.id, name: x.status === 'Active' ? x.name : `${x.name} (${x.status})`, employee_code: x.code, departmentName: x.department || '',
+  })), [filterOpts.employees]);
 
   const departments = useMemo(() => [...new Set(people.map((p) => p.department).filter(Boolean))].sort(), [people]);
   const filtered = useMemo(() => {
@@ -202,8 +256,11 @@ const Dashboard = () => {
     { type: 'noDob', label: 'Date of birth missing', n: alerts.noDob },
     { type: 'noShift', label: 'No shift assigned', n: alerts.noShift },
   ];
-  const companyCards = isAdmin || isHR ? companies : companies.filter((c) => c.totalEmployees > 0);
+  const companyCards = (isAdmin || isHR) && !deptId ? companies : companies.filter((c) => c.activeEmployees > 0);
   const selected = companies.find((c) => String(c.id) === String(branchId));
+  const selectedDept = filterOpts.departments.find((d) => String(d.id) === String(deptId));
+  const selectedEmp = filterOpts.employees.find((x) => String(x.id) === String(employeeId));
+  const scopeTitle = [selected ? selected.name : 'All Companies', selectedDept?.name].filter(Boolean).join(' · ');
   const active = num(kpi.activeEmployees);
   const notPunched = Math.max(0, active - num(kpi.presentToday) - num(kpi.onLeaveToday));
   const pendingTotal = num(pending.leaves) + num(pending.overtime) + num(pending.resignations) + num(pending.advances);
@@ -214,6 +271,13 @@ const Dashboard = () => {
   const maxTenure = Math.max(1, ...tenure.map((t) => t.count));
   const todayStr = `${new Date().toLocaleDateString('en-US', { weekday: 'long', timeZone: 'Asia/Kolkata' })}, ${fmtDate(new Date())}`;
   const monthName = new Date().toLocaleDateString('en-US', { month: 'long', timeZone: 'Asia/Kolkata' });
+  // Labels follow the applied date range (backend echoes it back in overview.period)
+  const per = overview.period || {};
+  const custom = !!per.custom;
+  const rangeLbl = custom ? (per.from === per.to ? ymdLbl(per.from) : `${ymdLbl(per.from)} – ${ymdLbl(per.to)}`) : monthName;
+  const inRange = custom ? `in ${rangeLbl}` : `in ${monthName}`;
+  const dayWord = !per.asOf || per.asOf === per.today ? 'today' : `on ${ymdLbl(per.asOf)}`;
+  const trendTicks = Math.max(0, Math.ceil(attendanceTrend.length / 8) - 1);
 
   const pageRows = filtered.slice(page * PAGE, page * PAGE + PAGE);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
@@ -233,22 +297,92 @@ const Dashboard = () => {
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-indigo-200">HR Command Center</p>
-            <h1 className="text-2xl md:text-3xl font-extrabold mt-1">{selected ? selected.name : 'All Companies'}</h1>
-            <p className="text-sm text-indigo-200 mt-1">{todayStr} · {active} active employees</p>
+            <h1 className="text-2xl md:text-3xl font-extrabold mt-1">{selectedEmp ? selectedEmp.name : scopeTitle}</h1>
+            <p className="text-sm text-indigo-200 mt-1">
+              {todayStr}{custom && <span className="ml-1 px-2 py-0.5 rounded-md bg-white/15 text-white font-semibold">Period {rangeLbl}</span>} · {selectedEmp ? `Employee #${selectedEmp.code} · ${selectedEmp.department || '—'}` : `${active} active employees`}
+            </p>
           </div>
-          <div className="flex items-center gap-2 bg-white/10 rounded-xl p-1.5 pl-3 backdrop-blur">
-            <Building2 size={16} className="text-indigo-200 shrink-0" />
-            <select value={branchId} onChange={(e) => setBranchId(e.target.value)} aria-label="Company"
-              className="min-w-0 sm:w-80 bg-transparent text-sm font-semibold text-white focus:outline-none [&>option]:text-gray-900">
-              <option value="">All companies</option>
-              {companyCards.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-            <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="p-2 rounded-lg hover:bg-white/10" title="Refresh">
-              <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
-            </button>
-          </div>
+          <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="self-start lg:self-center inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-sm font-semibold" title="Refresh">
+            <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} /> Refresh
+          </button>
         </div>
       </div>
+
+      {/* ── Filters: company → department → employee ───────────── */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-3 grid grid-cols-1 md:grid-cols-3 gap-3">
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1"><Building2 size={12} /> Company</span>
+          <select value={branchId} onChange={(e) => setBranchId(e.target.value)}
+            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">All companies</option>
+            {companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1"><Briefcase size={12} /> Department</span>
+          <select value={deptId} onChange={(e) => setDeptId(e.target.value)}
+            className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">All departments</option>
+            {filterOpts.departments.map((d) => <option key={d.id} value={d.id}>{d.name} ({d.headcount})</option>)}
+          </select>
+        </label>
+        <div className="flex flex-col gap-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1"><Users size={12} /> Employee</span>
+          <SearchableEmployeeSelect employees={employeeOptions} selectedEmployeeId={employeeId}
+            onSelect={(emp) => setEmployeeId(emp ? String(emp.id) : '')}
+            placeholder={`Search ${employeeOptions.length} employees by name or code…`} searchBy="both" />
+        </div>
+        <div className="md:col-span-3 border-t border-gray-100 pt-3 flex flex-col lg:flex-row lg:items-end gap-3">
+          <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (!draftError) applyRange(); }}>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1"><CalendarDays size={12} /> From</span>
+              <input type="date" value={draft.from} max={draft.to || todayYmd} onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))}
+                className="border border-gray-200 rounded-xl px-3 py-2 text-sm font-semibold text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1"><CalendarDays size={12} /> To</span>
+              <input type="date" value={draft.to} min={draft.from || undefined} max={todayYmd} onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))}
+                className="border border-gray-200 rounded-xl px-3 py-2 text-sm font-semibold text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+            <button type="submit" disabled={!!draftError || !draftDirty}
+              className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed">Apply</button>
+            {(range.from || draft.from || draft.to) && (
+              <button type="button" onClick={resetRange}
+                className="px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">Reset</button>
+            )}
+          </form>
+          <div className="flex flex-wrap items-center gap-1.5 lg:ml-auto">
+            {presets.map((pr) => {
+              const on = range.from === pr.from && range.to === pr.to;
+              return (
+                <button key={pr.label} type="button" onClick={() => applyRange({ from: pr.from, to: pr.to })}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold border ${on ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white border-gray-200 text-gray-600 hover:bg-indigo-50 hover:text-indigo-700'}`}>
+                  {pr.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs lg:basis-full lg:order-last">
+            {draftDirty && draftError && (draft.from || draft.to) ? <span className="text-rose-600 font-medium">{draftError}</span>
+              : draftDirty && !draftError ? <span className="text-amber-700 font-medium">Dates changed — press Apply to update the dashboard</span>
+              : range.from ? <span className="text-gray-500">Showing {ymdLbl(range.from)} – {ymdLbl(range.to)}. “Today” figures use the To date.</span>
+              : <span className="text-gray-500">Showing this month (default). Pick From and To dates, then press Apply.</span>}
+          </p>
+        </div>
+      </div>
+
+      {employeeId ? (
+        <>
+          <div className="flex items-center justify-between">
+            <button type="button" onClick={() => setEmployeeId('')}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+              <ChevronLeft size={16} /> Back to {selectedDept ? selectedDept.name : 'company'} dashboard
+            </button>
+          </div>
+          <Employee360View key={employeeId} employeeId={employeeId} variant="page" from={range.from} to={range.to} />
+        </>
+      ) : (
+      <>
 
       {/* ── Company strip (All companies) ──────────────────────── */}
       {!branchId && companyCards.length > 1 && (
@@ -277,19 +411,19 @@ const Dashboard = () => {
 
       {/* ── KPIs ───────────────────────────────────────────────── */}
       <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3">
-        <Kpi onClick={() => setDrill({ kind: 'headcount' })} icon={Users} label="Headcount" value={active} sub={`+${kpi.joinedThisMonth} joined · −${kpi.leftThisMonth} left in ${monthName}`} />
-        <Kpi onClick={() => setDrill({ kind: 'present' })} icon={UserCheck} tone="emerald" label="Present today" value={kpi.presentToday} sub={`${pct(kpi.presentToday, active)}% of staff · 30-day avg ${avgAttendance}`} />
-        <Kpi onClick={() => setDrill({ kind: 'onLeave' })} icon={CalendarDays} tone="amber" label="On leave today" value={kpi.onLeaveToday} sub={`${month.leaveDays} leave days in ${monthName}`} />
-        <Kpi onClick={() => setDrill({ kind: 'notPunched' })} icon={UserX} tone="rose" label="Not punched" value={notPunched} sub="No punch, no leave today" />
+        <Kpi onClick={() => setDrill({ kind: 'headcount' })} icon={Users} label="Headcount" value={active} sub={`+${kpi.joinedThisMonth} joined · −${kpi.leftThisMonth} left ${inRange}`} />
+        <Kpi onClick={() => setDrill({ kind: 'present' })} icon={UserCheck} tone="emerald" label={`Present ${dayWord}`} value={kpi.presentToday} sub={`${pct(kpi.presentToday, active)}% of staff · ${custom ? 'period' : '30-day'} avg ${avgAttendance}`} />
+        <Kpi onClick={() => setDrill({ kind: 'onLeave' })} icon={CalendarDays} tone="amber" label={`On leave ${dayWord}`} value={kpi.onLeaveToday} sub={`${month.leaveDays} leave days ${inRange}`} />
+        <Kpi onClick={() => setDrill({ kind: 'notPunched' })} icon={UserX} tone="rose" label="Not punched" value={notPunched} sub={`No punch, no leave ${dayWord}`} />
         <Kpi onClick={() => setDrill({ kind: 'salary' })} icon={IndianRupee} tone="sky" label="Salary bill / mo" value={inr(kpi.monthlySalaryCost, true)} sub={`Basic ${inr(kpi.monthlyBasicCost, true)} · avg ${inr(active ? num(kpi.monthlySalaryCost) / active : 0, true)}`} />
-        <Kpi onClick={() => setDrill({ kind: 'overtime' })} icon={Timer} tone="violet" label={`OT ${monthName}`} value={`${num(month.otHours).toLocaleString('en-IN')} h`} sub={`${month.otEmployees} employees approved`} />
+        <Kpi onClick={() => setDrill({ kind: 'overtime' })} icon={Timer} tone="violet" label={`OT ${rangeLbl}`} value={`${num(month.otHours).toLocaleString('en-IN')} h`} sub={`${month.otEmployees} employees approved`} />
         <Kpi onClick={() => setDrill({ kind: 'pending' })} icon={ClipboardList} tone="amber" label="Pending approvals" value={pendingTotal} sub={`Leave ${pending.leaves} · OT ${pending.overtime} · Resign ${pending.resignations}`} />
         <Kpi onClick={() => setDrill({ kind: 'loans' })} icon={Landmark} tone="slate" label="Loans outstanding" value={inr(month.loanOutstanding, true)} sub={`${month.activeLoans} active · EMI ${inr(month.monthlyEmiRecovery, true)}/mo`} />
       </div>
 
       {/* ── Attendance trend + workforce ───────────────────────── */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-        <Card title="Daily attendance — last 30 days" icon={Activity} className="xl:col-span-2"
+        <Card title={`Daily attendance — ${custom ? rangeLbl : 'last 30 days'}`} icon={Activity} className="xl:col-span-2"
           right={<span className="text-xs text-gray-500">Headcount {active}</span>}>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -302,7 +436,7 @@ const Dashboard = () => {
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke="#eef0f3" vertical={false} />
-                <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={false} interval={4} />
+                <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={false} interval={trendTicks} />
                 <YAxis tick={axisTick} tickLine={false} axisLine={false} width={40} allowDecimals={false} />
                 <Tooltip cursor={{ stroke: '#9ca3af', strokeDasharray: '3 3' }}
                   content={<ChartTip fmt={(v) => `${v} (${pct(v, active)}%)`}
@@ -362,7 +496,7 @@ const Dashboard = () => {
           ) : <p className="text-sm text-gray-400 py-16 text-center">No payroll generated yet</p>}
         </Card>
 
-        <Card title="Joiners vs leavers — 12 months" icon={TrendingUp} right={<span className="text-xs text-gray-500">click a bar</span>}>
+        <Card title={custom ? 'Joiners vs leavers — by month' : 'Joiners vs leavers — 12 months'} icon={TrendingUp} right={<span className="text-xs text-gray-500">click a bar</span>}>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={headcountFlow} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barGap={2}>
@@ -381,7 +515,7 @@ const Dashboard = () => {
 
       {/* ── Shifts / salary bands / age ───────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <Card title="Present today by shift" icon={Sun} right={<span className="text-xs text-gray-500">click a bar</span>}>
+        <Card title={`Present ${dayWord} by shift`} icon={Sun} right={<span className="text-xs text-gray-500">click a bar</span>}>
           {shiftToday.length ? (
             <div className="h-52">
               <ResponsiveContainer width="100%" height="100%">
@@ -483,13 +617,13 @@ const Dashboard = () => {
                 <th className="px-3 py-2 font-semibold text-right">Present today</th>
                 <th className="px-3 py-2 font-semibold text-right">Salary / month</th>
                 <th className="px-3 py-2 font-semibold text-right">Avg salary</th>
-                <th className="px-5 py-2 font-semibold text-right">OT {monthName}</th>
+                <th className="px-5 py-2 font-semibold text-right">OT {rangeLbl}</th>
               </tr>
             </thead>
             <tbody>
               {deptRows.map((d) => (
                 <tr key={d.name} className="border-b border-gray-50 hover:bg-gray-50/70 cursor-pointer"
-                  onClick={() => { setDept(d.name); document.getElementById('emp-directory')?.scrollIntoView({ behavior: 'smooth' }); }}>
+                  onClick={() => { if (d.id) { setDeptId(String(d.id)); window.scrollTo({ top: 0, behavior: 'smooth' }); } }}>
                   <td className="px-5 py-2 font-semibold text-gray-800">{d.name}</td>
                   <td className="px-3 py-2"><div className="flex items-center gap-2"><div className="flex-1"><Meter value={d.headcount} max={maxDept} /></div><span className="w-8 text-right tabular-nums font-semibold">{d.headcount}</span></div></td>
                   <td className="px-3 py-2 text-right tabular-nums">{d.presentToday} <span className="text-gray-400 text-xs">({pct(d.presentToday, d.headcount)}%)</span></td>
@@ -505,11 +639,11 @@ const Dashboard = () => {
 
       {/* ── Lists ──────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <Card title={`Top overtime — ${monthName}`} icon={Timer}>
+        <Card title={`Top overtime — ${rangeLbl}`} icon={Timer}>
           {topOvertime.length ? topOvertime.map((o) => (
             <PersonRow key={o.id} onClick={() => setProfileId(o.id)} title={o.name} sub={`#${o.code} · ${o.department || '—'}`}
               right={<><div className="text-sm font-bold tabular-nums">{num(o.hours)} h</div><div className="text-[11px] text-gray-500">{o.days} days</div></>} />
-          )) : <p className="text-sm text-gray-400 py-6 text-center">No approved overtime this month</p>}
+          )) : <p className="text-sm text-gray-400 py-6 text-center">No approved overtime {custom ? 'in this period' : 'this month'}</p>}
         </Card>
         <Card title="Recent salary increments" icon={TrendingUp}>
           {salaryRevisions.length ? salaryRevisions.map((r) => {
@@ -533,7 +667,7 @@ const Dashboard = () => {
 
       {/* ── Month money summary ────────────────────────────────── */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Kpi onClick={() => setDrill({ kind: 'canteen' })} icon={Utensils} tone="slate" label={`Canteen ${monthName}`} value={inr(num(month.canteenEmployeeShare) + num(month.canteenCompanyShare))} sub={`Employees ${inr(month.canteenEmployeeShare)} · Company ${inr(month.canteenCompanyShare)}`} />
+        <Kpi onClick={() => setDrill({ kind: 'canteen' })} icon={Utensils} tone="slate" label={`Canteen ${rangeLbl}`} value={inr(num(month.canteenEmployeeShare) + num(month.canteenCompanyShare))} sub={`Employees ${inr(month.canteenEmployeeShare)} · Company ${inr(month.canteenCompanyShare)}`} />
         <Kpi onClick={() => setDrill({ kind: 'loans' })} icon={Landmark} tone="slate" label="EMI recovery / mo" value={inr(month.monthlyEmiRecovery)} sub={`${month.activeLoans} active loans`} />
         <Kpi onClick={() => setDrill({ kind: 'vacancies' })} icon={FileText} tone="slate" label="Recruitment" value={recruit.openVacancies ?? '—'} sub={`open vacancies · ${recruit.totalApplications ?? 0} applications`} />
         <Kpi onClick={() => setDrill({ kind: 'resignations' })} icon={ClipboardList} tone="slate" label="Resignations in process" value={pending.resignations} sub={`Advances pending ${pending.advances}`} />
@@ -548,10 +682,10 @@ const Dashboard = () => {
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, code, designation, phone…"
               className="flex-1 text-sm focus:outline-none bg-transparent" />
           </div>
-          <select value={dept} onChange={(e) => setDept(e.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white">
+          {!deptId && <select value={dept} onChange={(e) => setDept(e.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white">
             <option value="">All departments</option>
             {departments.map((d) => <option key={d} value={d}>{d}</option>)}
-          </select>
+          </select>}
           <select value={peopleStatus} onChange={(e) => setPeopleStatus(e.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white">
             <option value="Active">Active</option>
             <option value="Pending">Pending</option>
@@ -568,7 +702,7 @@ const Dashboard = () => {
                 <SortTh k="company">Company</SortTh>
                 <SortTh k="joiningDate">Joined</SortTh>
                 <SortTh k="salary" right>Salary / mo</SortTh>
-                <SortTh k="presentDays" right>Present ({MONTHS[new Date().getMonth()]})</SortTh>
+                <SortTh k="presentDays" right>Present ({custom ? rangeLbl : MONTHS[new Date().getMonth()]})</SortTh>
                 <SortTh k="otHours" right>OT hrs</SortTh>
                 <th className="px-3 py-2 font-semibold">Today</th>
               </tr>
@@ -611,7 +745,7 @@ const Dashboard = () => {
         <div className="flex flex-wrap gap-2">
           {DASHBOARD_REPORTS.map((r) => (
             <button key={r.id} type="button"
-              onClick={() => navigate(`/report?report=${r.id}${branchId ? `&branchId=${branchId}` : ''}`)}
+              onClick={() => navigate(`/report?report=${r.id}${branchId ? `&branchId=${branchId}` : ''}${deptId ? `&departmentId=${deptId}` : ''}`)}
               className="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg hover:bg-indigo-100">
               {r.label}
             </button>
@@ -619,8 +753,11 @@ const Dashboard = () => {
         </div>
       </Card>
 
-      {drill && <DrillModal query={drill} branchId={branchId} onClose={() => setDrill(null)} onEmployee={setProfileId} />}
-      {profileId && <Employee360Modal employeeId={profileId} onClose={() => setProfileId(null)} />}
+      </>
+      )}
+
+      {drill && <DrillModal query={drill} branchId={branchId} departmentId={deptId} from={range.from} to={range.to} onClose={() => setDrill(null)} onEmployee={setProfileId} />}
+      {profileId && <Employee360Modal employeeId={profileId} from={range.from} to={range.to} onClose={() => setProfileId(null)} />}
     </div>
   );
 };

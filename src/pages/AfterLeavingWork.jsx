@@ -398,7 +398,7 @@ const AfterLeavingWork = () => {
               </div>
             </div>
             <div className="flex justify-end gap-3 px-8 py-5 border-t border-gray-100 bg-gray-50/50">
-              <button type="button" onClick={() => setSettling(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
+              <button type="button" onClick={() => setSettling(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
               <button type="button" onClick={saveSettlement} disabled={submitting} className="px-5 py-2.5 border border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-semibold rounded-xl">Save</button>
               <button type="button" onClick={markRelieved} disabled={submitting} className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl flex items-center justify-center min-h-[42px]">{submitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : 'Mark Relieved'}</button>
             </div>
@@ -430,7 +430,7 @@ const AfterLeavingWork = () => {
               <div className="space-y-4">
                 <span className="block text-sm font-semibold text-gray-700">Clearance Checklist</span>
                 
-                <label className="flex items-start gap-2.5 p-3.5 rounded-xl border border-gray-250 bg-white cursor-pointer hover:bg-gray-50/50 transition-colors">
+                <label className="flex items-start gap-2.5 p-3.5 rounded-xl border border-gray-200 bg-white cursor-pointer hover:bg-gray-50/50 transition-colors">
                   <input type="checkbox" checked={checklist.assetClearance} onChange={() => setChecklist(prev => ({ ...prev, assetClearance: !prev.assetClearance }))} className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 mt-0.5" />
                   <div>
                     <span className="text-xs font-bold text-gray-800">Asset Clearance</span>
@@ -438,7 +438,7 @@ const AfterLeavingWork = () => {
                   </div>
                 </label>
 
-                <label className="flex items-start gap-2.5 p-3.5 rounded-xl border border-gray-250 bg-white cursor-pointer hover:bg-gray-50/50 transition-colors">
+                <label className="flex items-start gap-2.5 p-3.5 rounded-xl border border-gray-200 bg-white cursor-pointer hover:bg-gray-50/50 transition-colors">
                   <input type="checkbox" checked={checklist.departmentClearance} onChange={() => setChecklist(prev => ({ ...prev, departmentClearance: !prev.departmentClearance }))} className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 mt-0.5" />
                   <div>
                     <span className="text-xs font-bold text-gray-800">Department Clearance</span>
@@ -446,7 +446,7 @@ const AfterLeavingWork = () => {
                   </div>
                 </label>
 
-                <div className="p-3.5 rounded-xl border border-gray-250 bg-white space-y-3">
+                <div className="p-3.5 rounded-xl border border-gray-200 bg-white space-y-3">
                   <label className="flex items-start gap-2.5 cursor-pointer">
                     <input type="checkbox" checked={checklist.handover} onChange={() => setChecklist(prev => ({ ...prev, handover: !prev.handover, handoverEmployeeId: prev.handover ? '' : prev.handoverEmployeeId }))} className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 mt-0.5" />
                     <div>
@@ -481,7 +481,7 @@ const AfterLeavingWork = () => {
               </div>
             </div>
             <div className="flex justify-end gap-3 px-8 py-5 border-t border-gray-100 bg-gray-50/50">
-              <button type="button" onClick={() => setClearing(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
+              <button type="button" onClick={() => setClearing(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
               <button type="button" onClick={() => saveClearance(false)} disabled={submitting} className="px-5 py-2.5 border border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-semibold rounded-xl">Save Progress</button>
               <button type="button" onClick={() => saveClearance(true)} disabled={submitting || !isFormFullyChecked} className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold rounded-xl">Submit Clearance</button>
             </div>

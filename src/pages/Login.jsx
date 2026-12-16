@@ -76,11 +76,11 @@ const Login = () => {
 
       <div className="max-w-md w-full relative group">
         {/* Subtle Card Glow Effect */}
-        <div className="absolute -inset-0.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-2xl blur opacity-20 group-hover:opacity-30 transition duration-1000"></div>
+        <div className="absolute -inset-0.5 bg-gradient-to-r from-indigo-700 via-indigo-500 to-indigo-300 rounded-2xl blur opacity-20 group-hover:opacity-30 transition duration-1000"></div>
 
         <div className="relative bg-white p-8 rounded-2xl shadow-2xl space-y-8 overflow-hidden">
           {/* Top Colorful Accent Strip */}
-          <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+          <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-700 via-indigo-500 to-indigo-300"></div>
 
           <div className="text-center">
             <div className="flex justify-center">
