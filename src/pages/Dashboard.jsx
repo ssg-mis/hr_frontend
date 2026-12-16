@@ -1,243 +1,18 @@
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
+  ResponsiveContainer, AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from 'recharts';
 import {
-  Users,
-  UserCheck,
-  UserX,
-  Briefcase,
-  CalendarClock,
-  CreditCard,
-  TrendingUp,
-  UserPlus,
-  Clock,
-  AlertTriangle,
-  Loader2,
-  LogOut,
-  CalendarDays,
-  FileText,
-  ArrowUpRight,
-  ArrowDownRight,
-  Activity,
-  MapPin,
-  Building2,
-  ClipboardList,
+  Users, UserCheck, CalendarDays, UserX, IndianRupee, Timer, ClipboardList, Landmark, Loader2, AlertTriangle,
+  Building2, TrendingUp, Search, Cake, Award, ArrowUpRight, ChevronLeft, ChevronRight, ChevronsUpDown,
+  Activity, Briefcase, Utensils, FileText, RefreshCw,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import useAuthStore from '../store/authStore';
-import { fmtDate as fmtDateDMY } from '../lib/dateFormat';
-
-/* ─── helpers ─────────────────────────────────────────────────── */
-const fmtDate = (d) =>
-  d
-    ? fmtDateDMY(d)
-    : '—';
-
-const fmtTime = (d) =>
-  d
-    ? new Date(d).toLocaleTimeString('en-IN', {
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : '';
-
-const CHART_COLORS = [
-  '#6366f1', '#8b5cf6', '#a78bfa', '#c4b5fd',
-  '#818cf8', '#7c3aed', '#5b21b6', '#4f46e5',
-  '#4338ca', '#3730a3',
-];
-
-const DEPARTMENT_COLORS = [
-  '#6366f1', '#10B981', '#F59E0B', '#EF4444', '#3B82F6',
-  '#8B5CF6', '#EC4899', '#14B8A6', '#F97316', '#06B6D4',
-];
-
-/* ─── Stat Card ───────────────────────────────────────────────── */
-const StatCard = ({ icon: Icon, label, value, trend, trendLabel, color, bgColor }) => (
-  <div className="relative overflow-hidden bg-white rounded-2xl border border-gray-100 p-5 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 group cursor-default">
-    <div className="flex items-center justify-between gap-3">
-      <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-          {label}
-        </p>
-        <h3 className="text-3xl font-extrabold text-gray-900 mt-1 tracking-tight">
-          {value ?? '0'}
-        </h3>
-      </div>
-      <div
-        className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${bgColor} group-hover:scale-110 transition-transform duration-300 shadow-sm`}
-      >
-        <Icon size={22} className={color} />
-      </div>
-    </div>
-
-    <div className="mt-3 pt-3 border-t border-gray-100/80 flex items-center justify-between">
-      {trend !== undefined && trend !== null ? (
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span
-            className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold ${
-              trend >= 0
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                : 'bg-rose-50 text-rose-700 border border-rose-100'
-            }`}
-          >
-            {trend >= 0 ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
-            {trend >= 0 ? '+' : ''}
-            {trend}
-          </span>
-          {trendLabel && (
-            <span className="text-xs font-medium text-gray-400">{trendLabel}</span>
-          )}
-        </div>
-      ) : (
-        <span className="text-[11px] font-medium text-gray-400">Live Status</span>
-      )}
-    </div>
-  </div>
-);
-
-/* ─── Chart Card wrapper ──────────────────────────────────────── */
-const ChartCard = ({ title, icon: Icon, children }) => (
-  <div className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow duration-300">
-    <div className="px-6 pt-5 pb-2 flex items-center gap-2">
-      {Icon && <Icon size={18} className="text-indigo-500" />}
-      <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide">
-        {title}
-      </h3>
-    </div>
-    <div className="px-4 pb-5">{children}</div>
-  </div>
-);
-
-/* ─── Activity Item ───────────────────────────────────────────── */
-const activityMeta = {
-  joining: {
-    icon: UserPlus,
-    color: 'text-emerald-600',
-    bg: 'bg-emerald-50',
-    border: 'border-emerald-200',
-  },
-  resignation: {
-    icon: LogOut,
-    color: 'text-red-600',
-    bg: 'bg-red-50',
-    border: 'border-red-200',
-  },
-  leave: {
-    icon: CalendarDays,
-    color: 'text-amber-600',
-    bg: 'bg-amber-50',
-    border: 'border-amber-200',
-  },
-};
-
-const ActivityItem = ({ item, isLast }) => {
-  const meta = activityMeta[item.type] || activityMeta.joining;
-  const IconCmp = meta.icon;
-  return (
-    <div className="flex gap-3 group">
-      {/* Timeline column */}
-      <div className="flex flex-col items-center">
-        <div
-          className={`w-8 h-8 rounded-full ${meta.bg} ${meta.border} border flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform`}
-        >
-          <IconCmp size={14} className={meta.color} />
-        </div>
-        {!isLast && <div className="w-px flex-1 bg-gray-200 mt-1" />}
-      </div>
-      {/* Content */}
-      <div className={`pb-5 min-w-0 ${isLast ? '' : ''}`}>
-        <p className="text-sm font-semibold text-gray-800 truncate">{item.name}</p>
-        <p className="text-xs text-gray-500 mt-0.5 truncate">{item.detail}</p>
-        <p className="text-[11px] text-gray-400 mt-1">{fmtDate(item.date)}</p>
-      </div>
-    </div>
-  );
-};
-
-/* ─── Event Card ──────────────────────────────────────────────── */
-const eventTypeBadge = {
-  holiday: { cls: 'bg-red-50 text-red-700 border-red-200', label: 'Holiday' },
-  meeting: { cls: 'bg-blue-50 text-blue-700 border-blue-200', label: 'Meeting' },
-  event: { cls: 'bg-purple-50 text-purple-700 border-purple-200', label: 'Event' },
-};
-
-const EventItem = ({ event }) => {
-  const badge = eventTypeBadge[event.type] || eventTypeBadge.event;
-  const eventDate = event.date ? new Date(event.date) : null;
-  const isValidDate = eventDate && !isNaN(eventDate.getTime());
-  const monthLabel = isValidDate ? eventDate.toLocaleDateString('en-IN', { month: 'short' }) : '—';
-  const dayLabel = isValidDate ? eventDate.getDate() : '—';
-  return (
-    <div className="flex items-start gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors group">
-      <div className="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-100 flex flex-col items-center justify-center shrink-0 group-hover:bg-indigo-100 transition-colors">
-        <span className="text-[10px] font-bold text-indigo-400 uppercase leading-none">
-          {monthLabel}
-        </span>
-        <span className="text-sm font-bold text-indigo-700 leading-tight">
-          {dayLabel}
-        </span>
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-semibold text-gray-800 truncate">{event.title}</p>
-          <span
-            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${badge.cls}`}
-          >
-            {badge.label}
-          </span>
-        </div>
-        {event.description && (
-          <p className="text-xs text-gray-500 mt-0.5 truncate">{event.description}</p>
-        )}
-        <div className="flex items-center gap-3 mt-1 text-[11px] text-gray-400">
-          {event.time && (
-            <span className="flex items-center gap-1">
-              <Clock size={10} /> {event.time}
-            </span>
-          )}
-          {event.location && (
-            <span className="flex items-center gap-1">
-              <MapPin size={10} /> {event.location}
-            </span>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/* ─── Custom Tooltip ──────────────────────────────────────────── */
-const CustomTooltip = ({ active, payload, label }) => {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-lg">
-      <p className="text-xs font-bold text-gray-700 mb-1">{label}</p>
-      {payload.map((p, i) => (
-        <div key={i} className="flex items-center gap-2 text-xs">
-          <span
-            className="w-2 h-2 rounded-full"
-            style={{ backgroundColor: p.color }}
-          />
-          <span className="text-gray-600">{p.name}:</span>
-          <span className="font-semibold text-gray-900">{p.value}</span>
-        </div>
-      ))}
-    </div>
-  );
-};
+import { fmtDate } from '../lib/dateFormat';
+import Employee360Modal from '../components/dashboard/Employee360Modal';
+import { SERIES, inr, num, ChartTip } from '../components/dashboard/dashboardUtils';
 
 /* ─── Reports reachable from the dashboard (ids match pages/Report.jsx) ─── */
 const DASHBOARD_REPORTS = [
@@ -255,38 +30,60 @@ const DASHBOARD_REPORTS = [
   { id: 'esic', label: 'ESIC' },
 ];
 
-/* ─── Company card ────────────────────────────────────────────── */
-const CompanyCard = ({ c, selected, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className={`text-left rounded-2xl border p-4 transition-all ${
-      selected ? 'border-indigo-500 ring-2 ring-indigo-200 bg-indigo-50/40' : 'border-gray-100 bg-white hover:shadow-md hover:border-indigo-200'
-    }`}
-  >
-    <div className="flex items-start gap-2">
-      <Building2 size={16} className="text-indigo-600 mt-0.5 shrink-0" />
-      <span className="text-xs font-bold text-gray-800 leading-snug">{c.name}</span>
-    </div>
-    <div className="mt-3 flex items-end gap-4">
-      <div>
-        <div className="text-2xl font-black text-gray-900 leading-none">{c.activeEmployees}</div>
-        <div className="text-[10px] font-semibold text-gray-400 uppercase mt-1">Active staff</div>
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const periodLabel = (p) => (p && /^\d{4}-\d{2}$/.test(p) ? `${MONTHS[Number(p.slice(5)) - 1]} ${p.slice(2, 4)}` : p);
+const pct = (a, b) => (num(b) ? Math.round((num(a) / num(b)) * 100) : 0);
+const axisTick = { fontSize: 11, fill: '#6b7280' };
+
+/* ─── building blocks ─────────────────────────────────────────── */
+const Card = ({ title, icon: Icon, right, children, className = '' }) => (
+  <section className={`bg-white rounded-2xl border border-gray-200 shadow-sm ${className}`}>
+    {title && (
+      <header className="flex items-center justify-between gap-2 px-5 pt-4 pb-2">
+        <h3 className="flex items-center gap-2 text-sm font-bold text-gray-800">
+          {Icon && <Icon size={16} className="text-indigo-600" />} {title}
+        </h3>
+        {right}
+      </header>
+    )}
+    <div className="px-5 pb-5">{children}</div>
+  </section>
+);
+
+const Kpi = ({ icon: Icon, label, value, sub, tone = 'indigo' }) => {
+  const tones = {
+    indigo: 'bg-indigo-50 text-indigo-600', emerald: 'bg-emerald-50 text-emerald-600', amber: 'bg-amber-50 text-amber-600',
+    rose: 'bg-rose-50 text-rose-600', sky: 'bg-sky-50 text-sky-600', violet: 'bg-violet-50 text-violet-600', slate: 'bg-slate-100 text-slate-600',
+  };
+  return (
+    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 flex flex-col gap-2">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500">{label}</span>
+        <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${tones[tone]}`}><Icon size={16} /></span>
       </div>
-      <div>
-        <div className="text-lg font-bold text-emerald-600 leading-none">{c.presentToday}</div>
-        <div className="text-[10px] font-semibold text-gray-400 uppercase mt-1">Present today</div>
-      </div>
-      <div>
-        <div className="text-lg font-bold text-rose-600 leading-none">{c.onLeaveToday}</div>
-        <div className="text-[10px] font-semibold text-gray-400 uppercase mt-1">On leave</div>
-      </div>
+      <div className="text-2xl font-extrabold text-gray-900 tabular-nums leading-none">{value}</div>
+      {sub && <div className="text-xs text-gray-500 leading-snug">{sub}</div>}
     </div>
-    <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-semibold">
-      <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">Leave pending {c.pendingLeaves}</span>
-      <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">OT pending {c.pendingOvertime}</span>
-      <span className="px-1.5 py-0.5 rounded bg-red-50 text-red-700">Resignations {c.pendingResignations}</span>
-    </div>
+  );
+};
+
+const Meter = ({ value, max }) => (
+  <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
+    <div className="h-full rounded-full" style={{ width: `${Math.min(100, pct(value, max))}%`, background: SERIES[0] }} />
+  </div>
+);
+
+const PersonRow = ({ onClick, title, sub, right }) => (
+  <button type="button" onClick={onClick}
+    className="w-full flex items-center gap-3 py-2 px-2 -mx-2 rounded-lg hover:bg-indigo-50/60 text-left transition">
+    <span className="w-8 h-8 shrink-0 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-xs font-bold">
+      {(title || '?').trim().charAt(0)}
+    </span>
+    <span className="min-w-0 flex-1">
+      <span className="block text-sm font-semibold text-gray-800 truncate">{title}</span>
+      <span className="block text-xs text-gray-500 truncate">{sub}</span>
+    </span>
+    <span className="text-right shrink-0">{right}</span>
   </button>
 );
 
@@ -294,512 +91,428 @@ const CompanyCard = ({ c, selected, onClick }) => (
    MAIN DASHBOARD
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 const Dashboard = () => {
-  const user = useAuthStore((state) => state.user);
-  const isEmployeeOnly = useAuthStore((state) => state.isEmployeeOnly);
-  const isAdmin = useAuthStore((state) => state.isAdmin);
-  const isHR = useAuthStore((state) => state.isHR);
+  const isEmployeeOnly = useAuthStore((s) => s.isEmployeeOnly);
+  const isAdmin = useAuthStore((s) => s.isAdmin);
+  const isHR = useAuthStore((s) => s.isHR);
   const navigate = useNavigate();
 
-  // Company filter: '' = all companies; otherwise a company_branches id
-  const [branchId, setBranchId] = useState('');
+  const [branchId, setBranchId] = useState(''); // '' = all companies
   const [companies, setCompanies] = useState([]);
-  const firstLoad = useRef(true);
-  const [refreshing, setRefreshing] = useState(false);
-
+  const [overview, setOverview] = useState(null);
+  const [recruit, setRecruit] = useState({});
+  const [people, setPeople] = useState([]);
+  const [peopleStatus, setPeopleStatus] = useState('Active');
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const firstLoad = useRef(true);
 
-  const [stats, setStats] = useState({});
-  const [monthlyData, setMonthlyData] = useState([]);
-  const [designationData, setDesignationData] = useState([]);
-  const [statusData, setStatusData] = useState([]);
-  const [departmentData, setDepartmentData] = useState([]);
-  const [recentActivity, setRecentActivity] = useState([]);
-  const [upcomingEvents, setUpcomingEvents] = useState([]);
+  const [profileId, setProfileId] = useState(null);
+
+  // directory controls
+  const [search, setSearch] = useState('');
+  const [dept, setDept] = useState('');
+  const [sort, setSort] = useState({ key: 'name', dir: 1 });
+  const [page, setPage] = useState(0);
+  const PAGE = 25;
 
   useEffect(() => {
-    if (isEmployeeOnly) {
-      navigate('/my-profile', { replace: true });
-      return;
-    }
-
+    if (isEmployeeOnly) { navigate('/my-profile', { replace: true }); return; }
     const load = async () => {
-      // Full-page spinner only the first time; switching company just refreshes the numbers
       if (firstLoad.current) setLoading(true); else setRefreshing(true);
       setError(null);
       const q = branchId ? `?branchId=${branchId}` : '';
       try {
-        const [
-          statsRes,
-          monthlyRes,
-          designationRes,
-          statusRes,
-          departmentRes,
-          activityRes,
-          eventsRes,
-          companyRes,
-        ] = await Promise.all([
-          api.get('/dashboard/stats'),
-          api.get(`/dashboard/monthly-hiring${q}`),
-          api.get(`/dashboard/designation-distribution${q}`),
-          api.get(`/dashboard/status-distribution${q}`),
-          api.get(`/dashboard/department-distribution${q}`),
-          api.get(`/dashboard/recent-activity${q}`),
-          api.get('/dashboard/upcoming-events'),
-          // Company cards are extra: if this fails the rest of the dashboard still shows
+        const [ov, cs, st] = await Promise.all([
+          api.get(`/dashboard/overview${q}`),
           api.get('/dashboard/company-summary').catch(() => ({ data: [] })),
+          api.get('/dashboard/stats').catch(() => ({ data: {} })),
         ]);
-        setCompanies(companyRes.data || []);
-        setStats(statsRes.data || {});
-        setMonthlyData(monthlyRes.data || []);
-        setDesignationData(designationRes.data || []);
-        setStatusData(statusRes.data || []);
-        setDepartmentData(departmentRes.data || []);
-        setRecentActivity(activityRes.data || []);
-        setUpcomingEvents(eventsRes.data || []);
+        setOverview(ov.data);
+        setCompanies(cs.data || []);
+        setRecruit(st.data || {});
       } catch (err) {
-        if (err?.status === 403 || err?.status === 401) {
-          navigate('/my-profile', { replace: true });
-          return;
-        }
-        console.error('Dashboard fetch error:', err);
-        setError(err.message || 'Failed to load dashboard data');
+        if (err?.status === 403 || err?.status === 401) { navigate('/my-profile', { replace: true }); return; }
+        setError(err.message || 'Failed to load dashboard');
       } finally {
-        setLoading(false);
-        setRefreshing(false);
-        firstLoad.current = false;
+        setLoading(false); setRefreshing(false); firstLoad.current = false;
       }
     };
     load();
-  }, [isEmployeeOnly, navigate, branchId]);
+  }, [isEmployeeOnly, navigate, branchId, reloadKey]);
 
-  // Numbers for the KPI cards: all companies from /stats, or the selected company's row
-  const selectedCompany = companies.find((c) => String(c.id) === String(branchId));
-  const kpi = selectedCompany
-    ? {
-        ...stats,
-        totalEmployees: selectedCompany.totalEmployees,
-        activeEmployees: selectedCompany.activeEmployees,
-        relievedEmployees: selectedCompany.relievedEmployees,
-        pendingLeaves: selectedCompany.pendingLeaves,
-        onLeaveToday: selectedCompany.onLeaveToday,
-        hiredThisMonth: selectedCompany.hiredThisMonth,
-        resignedThisMonth: selectedCompany.resignedThisMonth,
-      }
-    : stats;
-  const allCompaniesNote = selectedCompany ? ' (all companies)' : '';
-  // A HOD's summary only counts their departments: hide companies with nobody in them
-  const companyCards = isAdmin || isHR ? companies : companies.filter((c) => c.totalEmployees > 0);
+  useEffect(() => {
+    if (isEmployeeOnly) return;
+    const p = new URLSearchParams({ status: peopleStatus });
+    if (branchId) p.set('branchId', branchId);
+    api.get(`/dashboard/employees?${p}`).then((r) => setPeople(r.data || [])).catch(() => setPeople([]));
+    setPage(0);
+  }, [isEmployeeOnly, branchId, peopleStatus, reloadKey]);
 
-  if (isEmployeeOnly) {
-    return null;
-  }
+  const departments = useMemo(() => [...new Set(people.map((p) => p.department).filter(Boolean))].sort(), [people]);
+  const filtered = useMemo(() => {
+    const s = search.trim().toLowerCase();
+    const list = people.filter((p) =>
+      (!dept || p.department === dept) &&
+      (!s || [p.name, p.code, p.designation, p.phone].some((v) => String(v || '').toLowerCase().includes(s))));
+    const numeric = ['salary', 'presentDays', 'otHours'];
+    return list.sort((a, b) => {
+      const av = a[sort.key], bv = b[sort.key];
+      const r = numeric.includes(sort.key) ? num(av) - num(bv) : String(av || '').localeCompare(String(bv || ''));
+      return r * sort.dir;
+    });
+  }, [people, search, dept, sort]);
+  useEffect(() => setPage(0), [search, dept, sort]);
 
-  const greeting = (() => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good Morning';
-    if (hour < 17) return 'Good Afternoon';
-    return 'Good Evening';
-  })();
-
-  const todayStr = `${new Date().toLocaleDateString('en-US', { weekday: 'long', timeZone: 'Asia/Kolkata' })}, ${fmtDateDMY(new Date())}`;
+  if (isEmployeeOnly) return null;
 
   if (loading) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center gap-3">
         <Loader2 className="w-10 h-10 animate-spin text-indigo-600" />
-        <p className="text-sm font-medium text-gray-500">Loading Dashboard...</p>
+        <p className="text-sm font-medium text-gray-500">Loading dashboard…</p>
       </div>
     );
   }
-
-  if (error) {
+  if (error || !overview) {
     return (
       <div className="p-6">
         <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center max-w-md mx-auto">
           <AlertTriangle className="w-10 h-10 text-red-500 mx-auto mb-2" />
-          <h3 className="text-base font-bold text-red-800">Failed to load Dashboard</h3>
+          <h3 className="text-base font-bold text-red-800">Failed to load dashboard</h3>
           <p className="text-xs text-red-600 mt-1">{error}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="mt-4 px-4 py-2 bg-red-600 text-white text-xs font-semibold rounded-xl hover:bg-red-700 transition"
-          >
-            Retry
-          </button>
+          <button onClick={() => setReloadKey((k) => k + 1)} className="mt-4 px-4 py-2 bg-red-600 text-white text-xs font-semibold rounded-xl hover:bg-red-700">Retry</button>
         </div>
       </div>
     );
   }
 
+  const { kpi, pending, month, attendanceTrend, departments: deptRows, companies: companyRows, payrollTrend, headcountFlow, topOvertime, salaryRevisions, upcoming, tenure } = overview;
+  const companyCards = isAdmin || isHR ? companies : companies.filter((c) => c.totalEmployees > 0);
+  const selected = companies.find((c) => String(c.id) === String(branchId));
+  const active = num(kpi.activeEmployees);
+  const notPunched = Math.max(0, active - num(kpi.presentToday) - num(kpi.onLeaveToday));
+  const pendingTotal = num(pending.leaves) + num(pending.overtime) + num(pending.resignations) + num(pending.advances);
+  const workingDays = attendanceTrend.filter((d) => d.present > 0);
+  const avgAttendance = workingDays.length ? Math.round(workingDays.reduce((s, d) => s + d.present, 0) / workingDays.length) : 0;
+  const lastPayroll = payrollTrend[payrollTrend.length - 1];
+  const maxDept = Math.max(1, ...deptRows.map((d) => d.headcount));
+  const maxTenure = Math.max(1, ...tenure.map((t) => t.count));
+  const todayStr = `${new Date().toLocaleDateString('en-US', { weekday: 'long', timeZone: 'Asia/Kolkata' })}, ${fmtDate(new Date())}`;
+  const monthName = new Date().toLocaleDateString('en-US', { month: 'long', timeZone: 'Asia/Kolkata' });
+
+  const pageRows = filtered.slice(page * PAGE, page * PAGE + PAGE);
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
+  const SortTh = ({ k, children, right }) => (
+    <th className={`px-3 py-2 font-semibold whitespace-nowrap ${right ? 'text-right' : ''}`}>
+      <button type="button" onClick={() => setSort((s) => ({ key: k, dir: s.key === k ? -s.dir : 1 }))}
+        className={`inline-flex items-center gap-1 hover:text-gray-800 ${sort.key === k ? 'text-indigo-700' : ''}`}>
+        {children} <ChevronsUpDown size={12} />
+      </button>
+    </th>
+  );
+
   return (
-    <div className="space-y-6 pb-10">
-      {/* ── Welcome Banner ──────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-800 p-6 md:p-8 text-white shadow-xl">
-        {/* Decorative ambient background glows */}
-        <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-white/10 blur-xl" />
-        <div className="absolute -bottom-16 -left-12 w-64 h-64 rounded-full bg-purple-500/20 blur-2xl" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-5 pb-10">
+      {/* ── Header ─────────────────────────────────────────────── */}
+      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-900 to-indigo-800 text-white p-5 md:p-6 shadow-lg">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-indigo-100 text-xs font-medium mb-3">
-              <CalendarDays size={14} className="text-indigo-200" />
-              <span>{todayStr}</span>
-            </div>
-            <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight">
-              {greeting},{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-100 via-purple-100 to-white">
-                {user?.name || user?.Name || 'Admin'}
-              </span>{' '}
-              👋
-            </h2>
-            <p className="text-indigo-100/90 text-xs md:text-sm mt-2 max-w-xl leading-relaxed">
-              Here's a quick overview of your HR operations. Track workforce metrics,
-              recruitment pipeline, and upcoming events — all in one place.
-            </p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-indigo-200">HR Command Center</p>
+            <h1 className="text-2xl md:text-3xl font-extrabold mt-1">{selected ? selected.name : 'All Companies'}</h1>
+            <p className="text-sm text-indigo-200 mt-1">{todayStr} · {active} active employees</p>
           </div>
-
-          <div className="flex items-center gap-3 self-start md:self-auto shrink-0">
-            <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 text-center min-w-[100px]">
-              <span className="block text-2xl font-black text-white">{kpi.totalEmployees ?? 0}</span>
-              <span className="text-[10px] font-semibold text-indigo-200 uppercase tracking-wider">Total Staff</span>
-            </div>
-            <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-3 text-center min-w-[100px]">
-              <span className="block text-2xl font-black text-emerald-300">{kpi.activeEmployees ?? 0}</span>
-              <span className="text-[10px] font-semibold text-indigo-200 uppercase tracking-wider">Active</span>
-            </div>
+          <div className="flex items-center gap-2 bg-white/10 rounded-xl p-1.5 pl-3 backdrop-blur">
+            <Building2 size={16} className="text-indigo-200 shrink-0" />
+            <select value={branchId} onChange={(e) => setBranchId(e.target.value)} aria-label="Company"
+              className="min-w-0 sm:w-80 bg-transparent text-sm font-semibold text-white focus:outline-none [&>option]:text-gray-900">
+              <option value="">All companies</option>
+              {companyCards.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="p-2 rounded-lg hover:bg-white/10" title="Refresh">
+              <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
+            </button>
           </div>
         </div>
       </div>
 
-      {/* ── Company filter ─────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 shadow-sm w-full sm:w-auto">
-          <Building2 size={16} className="text-indigo-600 shrink-0" />
-          <span className="text-xs font-bold text-gray-500 uppercase shrink-0">Company</span>
-          <select
-            value={branchId}
-            onChange={(e) => setBranchId(e.target.value)}
-            className="min-w-0 flex-1 sm:w-80 border-none focus:outline-none text-sm font-semibold text-gray-800 bg-transparent"
-            aria-label="Company"
-          >
-            <option value="">All companies</option>
-            {companyCards.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </div>
-        {refreshing && (
-          <span className="inline-flex items-center gap-1.5 text-xs text-gray-500"><Loader2 size={14} className="animate-spin" /> Updating…</span>
-        )}
-      </div>
-
-      {/* ── All companies ──────────────────────────────────────── */}
-      {companyCards.length > 0 && (
+      {/* ── Company strip (All companies) ──────────────────────── */}
+      {!branchId && companyCards.length > 1 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-          {companyCards.map((c) => (
-            <CompanyCard
-              key={c.id}
-              c={c}
-              selected={String(c.id) === String(branchId)}
-              onClick={() => setBranchId(String(c.id) === String(branchId) ? '' : String(c.id))}
-            />
-          ))}
+          {companyCards.map((c) => {
+            const cost = companyRows.find((r) => r.name === c.name)?.salaryCost;
+            return (
+              <button key={c.id} type="button" onClick={() => setBranchId(String(c.id))}
+                className="text-left bg-white rounded-2xl border border-gray-200 p-4 hover:border-indigo-300 hover:shadow-md transition group">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-xs font-bold text-gray-800 leading-snug line-clamp-2">{c.name}</span>
+                  <ArrowUpRight size={14} className="text-gray-300 group-hover:text-indigo-600 shrink-0" />
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  <div><div className="text-xl font-black text-gray-900 tabular-nums">{c.activeEmployees}</div><div className="text-[10px] font-semibold uppercase text-gray-400">Staff</div></div>
+                  <div><div className="text-xl font-black text-emerald-600 tabular-nums">{c.presentToday}</div><div className="text-[10px] font-semibold uppercase text-gray-400">Present</div></div>
+                  <div><div className="text-base font-bold text-gray-700 tabular-nums mt-0.5">{inr(cost, true)}</div><div className="text-[10px] font-semibold uppercase text-gray-400">Salary/mo</div></div>
+                </div>
+                <div className="mt-2"><Meter value={c.presentToday} max={c.activeEmployees} /></div>
+                <div className="mt-1 text-[11px] text-gray-500">{pct(c.presentToday, c.activeEmployees)}% attendance today</div>
+              </button>
+            );
+          })}
         </div>
       )}
 
-      {/* ── KPI Stat Cards ─────────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 lg:gap-5">
-        <StatCard
-          icon={Users}
-          label="Total Employees"
-          value={kpi.totalEmployees}
-          trend={kpi.hiredThisMonth}
-          trendLabel="joined this month"
-          color="text-indigo-600"
-          bgColor="bg-indigo-50"
-        />
-        <StatCard
-          icon={UserCheck}
-          label="Active Staff"
-          value={kpi.activeEmployees}
-          color="text-emerald-600"
-          bgColor="bg-emerald-50"
-        />
-        <StatCard
-          icon={UserX}
-          label="Resigned"
-          value={kpi.relievedEmployees}
-          trend={kpi.resignedThisMonth}
-          trendLabel="this month"
-          color="text-red-600"
-          bgColor="bg-red-50"
-        />
-        <StatCard
-          icon={Briefcase}
-          label={`Open Vacancies${allCompaniesNote}`}
-          value={kpi.openVacancies}
-          color="text-blue-600"
-          bgColor="bg-blue-50"
-        />
-        <StatCard
-          icon={CalendarClock}
-          label="Pending Leaves"
-          value={kpi.pendingLeaves}
-          color="text-amber-600"
-          bgColor="bg-amber-50"
-        />
-        <StatCard
-          icon={CalendarDays}
-          label="On Leave Today"
-          value={kpi.onLeaveToday ?? 0}
-          color="text-rose-600"
-          bgColor="bg-rose-50"
-        />
-        <StatCard
-          icon={CreditCard}
-          label={`Active EMIs${allCompaniesNote}`}
-          value={kpi.activeEMIs}
-          color="text-violet-600"
-          bgColor="bg-violet-50"
-        />
+      {/* ── KPIs ───────────────────────────────────────────────── */}
+      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3">
+        <Kpi icon={Users} label="Headcount" value={active} sub={`+${kpi.joinedThisMonth} joined · −${kpi.leftThisMonth} left in ${monthName}`} />
+        <Kpi icon={UserCheck} tone="emerald" label="Present today" value={kpi.presentToday} sub={`${pct(kpi.presentToday, active)}% of staff · 30-day avg ${avgAttendance}`} />
+        <Kpi icon={CalendarDays} tone="amber" label="On leave today" value={kpi.onLeaveToday} sub={`${month.leaveDays} leave days in ${monthName}`} />
+        <Kpi icon={UserX} tone="rose" label="Not punched" value={notPunched} sub="No punch, no leave today" />
+        <Kpi icon={IndianRupee} tone="sky" label="Salary bill / mo" value={inr(kpi.monthlySalaryCost, true)} sub={`Basic ${inr(kpi.monthlyBasicCost, true)} · avg ${inr(active ? num(kpi.monthlySalaryCost) / active : 0, true)}`} />
+        <Kpi icon={Timer} tone="violet" label={`OT ${monthName}`} value={`${num(month.otHours).toLocaleString('en-IN')} h`} sub={`${month.otEmployees} employees approved`} />
+        <Kpi icon={ClipboardList} tone="amber" label="Pending approvals" value={pendingTotal} sub={`Leave ${pending.leaves} · OT ${pending.overtime} · Resign ${pending.resignations}`} />
+        <Kpi icon={Landmark} tone="slate" label="Loans outstanding" value={inr(month.loanOutstanding, true)} sub={`${month.activeLoans} active · EMI ${inr(month.monthlyEmiRecovery, true)}/mo`} />
       </div>
 
-      {/* ── Reports (Admin/HR): open any report filtered to the selected company ── */}
-      {(isAdmin || isHR) && (
-        <div className="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-3 mb-3">
-            <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide flex items-center gap-2">
-              <ClipboardList size={16} className="text-indigo-600" /> Reports
-            </h3>
-            <span className="text-xs text-gray-500 truncate">{selectedCompany ? selectedCompany.name : 'All companies'}</span>
+      {/* ── Attendance trend + workforce ───────────────────────── */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+        <Card title="Daily attendance — last 30 days" icon={Activity} className="xl:col-span-2"
+          right={<span className="text-xs text-gray-500">Headcount {active}</span>}>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={attendanceTrend} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="attFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={SERIES[0]} stopOpacity={0.25} />
+                    <stop offset="100%" stopColor={SERIES[0]} stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="#eef0f3" vertical={false} />
+                <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={false} interval={4} />
+                <YAxis tick={axisTick} tickLine={false} axisLine={false} width={40} allowDecimals={false} />
+                <Tooltip cursor={{ stroke: '#9ca3af', strokeDasharray: '3 3' }}
+                  content={<ChartTip fmt={(v) => `${v} (${pct(v, active)}%)`}
+                    extra={(p) => p && <div className="text-gray-500 mt-1">{p.weekday} · on leave {p.onLeave}</div>} />} />
+                <Area type="monotone" dataKey="present" name="Present" stroke={SERIES[0]} strokeWidth={2} fill="url(#attFill)"
+                  dot={false} activeDot={{ r: 5, stroke: '#fff', strokeWidth: 2 }} />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {DASHBOARD_REPORTS.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => navigate(`/report?report=${r.id}${branchId ? `&branchId=${branchId}` : ''}`)}
-                className="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg hover:bg-indigo-100"
-              >
-                {r.label}
-              </button>
+        </Card>
+
+        <Card title="Workforce snapshot" icon={Briefcase}>
+          <div className="grid grid-cols-2 gap-3 mb-4">
+            <div className="rounded-xl bg-gray-50 p-3"><div className="text-[11px] uppercase font-semibold text-gray-500">Avg tenure</div><div className="text-lg font-bold">{kpi.avgTenureYears} yrs</div></div>
+            <div className="rounded-xl bg-gray-50 p-3"><div className="text-[11px] uppercase font-semibold text-gray-500">Avg age</div><div className="text-lg font-bold">{kpi.avgAge} yrs</div></div>
+            <div className="rounded-xl bg-gray-50 p-3"><div className="text-[11px] uppercase font-semibold text-gray-500">PF members</div><div className="text-lg font-bold">{kpi.pfMembers} <span className="text-xs text-gray-500 font-medium">({pct(kpi.pfMembers, active)}%)</span></div></div>
+            <div className="rounded-xl bg-gray-50 p-3"><div className="text-[11px] uppercase font-semibold text-gray-500">ESIC members</div><div className="text-lg font-bold">{kpi.esicMembers} <span className="text-xs text-gray-500 font-medium">({pct(kpi.esicMembers, active)}%)</span></div></div>
+          </div>
+          <div className="text-[11px] uppercase font-semibold text-gray-500 mb-2">Tenure</div>
+          <div className="space-y-2">
+            {tenure.map((t) => (
+              <div key={t.bucket} className="flex items-center gap-3 text-xs">
+                <span className="w-14 text-gray-600">{t.bucket}</span>
+                <div className="flex-1"><Meter value={t.count} max={maxTenure} /></div>
+                <span className="w-8 text-right font-semibold tabular-nums">{t.count}</span>
+              </div>
             ))}
           </div>
-        </div>
-      )}
-
-      {/* ── Charts Row 1 ───────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Pie — Employee Status */}
-        <ChartCard title="Employee Status" icon={Users}>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={statusData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={95}
-                  paddingAngle={4}
-                  dataKey="value"
-                  nameKey="name"
-                  label={({ name, percent }) =>
-                    `${name} ${(percent * 100).toFixed(0)}%`
-                  }
-                  labelLine={false}
-                >
-                  {statusData.map((entry, i) => (
-                    <Cell key={i} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#fff',
-                    border: '1px solid #e5e7eb',
-                    borderRadius: '12px',
-                  }}
-                />
-                <Legend
-                  verticalAlign="bottom"
-                  iconType="circle"
-                  iconSize={8}
-                  wrapperStyle={{ fontSize: '12px', color: '#6b7280' }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
+          <div className="mt-4 text-xs text-gray-500 flex flex-wrap gap-x-4 gap-y-1">
+            <span>Male {kpi.male}</span><span>Female {kpi.female}</span>
+            <span>Pending joiners {kpi.pendingEmployees}</span>
+            <span>Open vacancies {recruit.openVacancies ?? '—'}</span>
           </div>
-        </ChartCard>
+        </Card>
+      </div>
 
-        {/* Bar — Monthly Hiring vs Attrition */}
-        <ChartCard title="Hiring vs Attrition" icon={TrendingUp}>
-          <div className="h-72">
+      {/* ── Payroll + headcount flow ───────────────────────────── */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        <Card title="Payroll cost by month" icon={IndianRupee}
+          right={lastPayroll && <span className="text-xs text-gray-500">Last: {periodLabel(lastPayroll.period)} net {inr(lastPayroll.net, true)}</span>}>
+          {payrollTrend.length ? (
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={payrollTrend.map((p) => ({ ...p, label: periodLabel(p.period), gross: num(p.gross), net: num(p.net) }))}
+                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={2}>
+                  <CartesianGrid stroke="#eef0f3" vertical={false} />
+                  <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={false} />
+                  <YAxis tick={axisTick} tickLine={false} axisLine={false} width={56} tickFormatter={(v) => inr(v, true)} />
+                  <Tooltip cursor={{ fill: '#f3f4f6' }} content={<ChartTip fmt={(v) => inr(v)}
+                    extra={(p) => p && <div className="text-gray-500 mt-1">{p.employees} employees · OT {inr(p.otAmount, true)} · PF+ESIC {inr(p.statutory, true)}</div>} />} />
+                  <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 12 }} />
+                  <Bar dataKey="gross" name="Gross" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={28} />
+                  <Bar dataKey="net" name="Net paid" fill={SERIES[1]} radius={[4, 4, 0, 0]} maxBarSize={28} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          ) : <p className="text-sm text-gray-400 py-16 text-center">No payroll generated yet</p>}
+        </Card>
+
+        <Card title="Joiners vs leavers — 12 months" icon={TrendingUp}>
+          <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyData} barGap={4}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />
-                <XAxis
-                  dataKey="month"
-                  tick={{ fontSize: 12, fill: '#9ca3af' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tick={{ fontSize: 12, fill: '#9ca3af' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip content={<CustomTooltip />} />
-                <Legend
-                  verticalAlign="top"
-                  align="right"
-                  iconType="circle"
-                  iconSize={8}
-                  wrapperStyle={{ fontSize: '12px', paddingBottom: '8px' }}
-                />
-                <Bar
-                  dataKey="hired"
-                  name="Hired"
-                  fill="#10B981"
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={32}
-                />
-                <Bar
-                  dataKey="left"
-                  name="Left"
-                  fill="#EF4444"
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={32}
-                />
+              <BarChart data={headcountFlow} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barGap={2}>
+                <CartesianGrid stroke="#eef0f3" vertical={false} />
+                <XAxis dataKey="month" tick={axisTick} tickLine={false} axisLine={false} interval={1} />
+                <YAxis tick={axisTick} tickLine={false} axisLine={false} allowDecimals={false} width={40} />
+                <Tooltip cursor={{ fill: '#f3f4f6' }} content={<ChartTip />} />
+                <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="joined" name="Joined" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={20} />
+                <Bar dataKey="left" name="Left" fill={SERIES[1]} radius={[4, 4, 0, 0]} maxBarSize={20} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </ChartCard>
+        </Card>
       </div>
 
-      {/* ── Charts Row 2 ───────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Department Distribution */}
-        <ChartCard title="Department Distribution" icon={Building2}>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={departmentData}
-                layout="vertical"
-                margin={{ left: 20 }}
-                barCategoryGap="20%"
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" horizontal={false} />
-                <XAxis
-                  type="number"
-                  allowDecimals={false}
-                  tick={{ fontSize: 12, fill: '#9ca3af' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="department"
-                  width={110}
-                  tick={{ fontSize: 11, fill: '#6b7280' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="count" name="Employees" radius={[0, 6, 6, 0]} maxBarSize={22}>
-                  {departmentData.map((_, i) => (
-                    <Cell key={i} fill={DEPARTMENT_COLORS[i % DEPARTMENT_COLORS.length]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </ChartCard>
-
-        {/* Designation Distribution */}
-        <ChartCard title="Designation Distribution" icon={UserPlus}>
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={designationData}
-                layout="vertical"
-                margin={{ left: 20 }}
-                barCategoryGap="20%"
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" horizontal={false} />
-                <XAxis
-                  type="number"
-                  allowDecimals={false}
-                  tick={{ fontSize: 12, fill: '#9ca3af' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  type="category"
-                  dataKey="designation"
-                  width={120}
-                  tick={{ fontSize: 11, fill: '#6b7280' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="count" name="Employees" radius={[0, 6, 6, 0]} maxBarSize={22}>
-                  {designationData.map((_, i) => (
-                    <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </ChartCard>
-      </div>
-
-      {/* ── Bottom Row: Activity + Events ──────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Recent Activity */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-          <div className="px-6 pt-5 pb-2 flex items-center gap-2">
-            <Activity size={18} className="text-indigo-500" />
-            <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide">
-              Recent Activity
-            </h3>
-          </div>
-          <div className="px-6 pb-5 max-h-80 overflow-y-auto">
-            {recentActivity.length === 0 ? (
-              <p className="text-sm text-gray-400 py-4 text-center">
-                No recent activity
-              </p>
-            ) : (
-              recentActivity.map((item, i) => (
-                <ActivityItem
-                  key={i}
-                  item={item}
-                  isLast={i === recentActivity.length - 1}
-                />
-              ))
-            )}
-          </div>
+      {/* ── Department table ───────────────────────────────────── */}
+      <Card title="Departments" icon={Building2} right={<span className="text-xs text-gray-500">{deptRows.length} departments</span>}>
+        <div className="overflow-x-auto -mx-5">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[11px] uppercase tracking-wide text-gray-500 border-b border-gray-200">
+                <th className="px-5 py-2 font-semibold">Department</th>
+                <th className="px-3 py-2 font-semibold w-1/4">Headcount</th>
+                <th className="px-3 py-2 font-semibold text-right">Present today</th>
+                <th className="px-3 py-2 font-semibold text-right">Salary / month</th>
+                <th className="px-3 py-2 font-semibold text-right">Avg salary</th>
+                <th className="px-5 py-2 font-semibold text-right">OT {monthName}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {deptRows.map((d) => (
+                <tr key={d.name} className="border-b border-gray-50 hover:bg-gray-50/70 cursor-pointer"
+                  onClick={() => { setDept(d.name); document.getElementById('emp-directory')?.scrollIntoView({ behavior: 'smooth' }); }}>
+                  <td className="px-5 py-2 font-semibold text-gray-800">{d.name}</td>
+                  <td className="px-3 py-2"><div className="flex items-center gap-2"><div className="flex-1"><Meter value={d.headcount} max={maxDept} /></div><span className="w-8 text-right tabular-nums font-semibold">{d.headcount}</span></div></td>
+                  <td className="px-3 py-2 text-right tabular-nums">{d.presentToday} <span className="text-gray-400 text-xs">({pct(d.presentToday, d.headcount)}%)</span></td>
+                  <td className="px-3 py-2 text-right tabular-nums">{inr(d.salaryCost)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums text-gray-600">{inr(d.headcount ? num(d.salaryCost) / d.headcount : 0)}</td>
+                  <td className="px-5 py-2 text-right tabular-nums">{num(d.otHours) ? `${num(d.otHours)} h` : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
+      </Card>
 
-        {/* Upcoming Events */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-          <div className="px-6 pt-5 pb-2 flex items-center gap-2">
-            <CalendarDays size={18} className="text-indigo-500" />
-            <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wide">
-              Upcoming Events
-            </h3>
-          </div>
-          <div className="px-3 pb-4 max-h-80 overflow-y-auto">
-            {upcomingEvents.length === 0 ? (
-              <p className="text-sm text-gray-400 py-4 text-center">
-                No upcoming events
-              </p>
-            ) : (
-              upcomingEvents.map((event) => (
-                <EventItem key={event.id} event={event} />
-              ))
-            )}
-          </div>
-        </div>
+      {/* ── Lists ──────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <Card title={`Top overtime — ${monthName}`} icon={Timer}>
+          {topOvertime.length ? topOvertime.map((o) => (
+            <PersonRow key={o.id} onClick={() => setProfileId(o.id)} title={o.name} sub={`#${o.code} · ${o.department || '—'}`}
+              right={<><div className="text-sm font-bold tabular-nums">{num(o.hours)} h</div><div className="text-[11px] text-gray-500">{o.days} days</div></>} />
+          )) : <p className="text-sm text-gray-400 py-6 text-center">No approved overtime this month</p>}
+        </Card>
+        <Card title="Recent salary increments" icon={TrendingUp}>
+          {salaryRevisions.length ? salaryRevisions.map((r) => {
+            const d = num(r.total) - num(r.previousTotal);
+            return (
+              <PersonRow key={r.id} onClick={() => setProfileId(r.employeeId)} title={r.name}
+                sub={`#${r.code} · ${r.changeType} · ${periodLabel(r.effectiveFrom)}`}
+                right={<><div className={`text-sm font-bold tabular-nums ${d >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>{d >= 0 ? '+' : ''}{inr(d)}</div>
+                  <div className="text-[11px] text-gray-500 tabular-nums">{inr(r.previousTotal)} → {inr(r.total)}</div></>} />
+            );
+          }) : <p className="text-sm text-gray-400 py-6 text-center">No revisions yet</p>}
+        </Card>
+        <Card title="Birthdays & anniversaries — 30 days" icon={Cake}>
+          {upcoming.length ? upcoming.map((u) => (
+            <PersonRow key={`${u.kind}-${u.id}`} onClick={() => setProfileId(u.id)} title={u.name}
+              sub={<span className="inline-flex items-center gap-1">{u.kind === 'Birthday' ? <Cake size={11} /> : <Award size={11} />}{u.kind === 'Birthday' ? `Turns ${u.years}` : `${u.years} yr${u.years > 1 ? 's' : ''} with us`}</span>}
+              right={<div className="text-xs font-semibold text-gray-700">{fmtDate(u.on_date)}</div>} />
+          )) : <p className="text-sm text-gray-400 py-6 text-center">Nothing in the next 30 days</p>}
+        </Card>
       </div>
+
+      {/* ── Month money summary ────────────────────────────────── */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <Kpi icon={Utensils} tone="slate" label={`Canteen ${monthName}`} value={inr(num(month.canteenEmployeeShare) + num(month.canteenCompanyShare))} sub={`Employees ${inr(month.canteenEmployeeShare)} · Company ${inr(month.canteenCompanyShare)}`} />
+        <Kpi icon={Landmark} tone="slate" label="EMI recovery / mo" value={inr(month.monthlyEmiRecovery)} sub={`${month.activeLoans} active loans`} />
+        <Kpi icon={FileText} tone="slate" label="Recruitment" value={recruit.openVacancies ?? '—'} sub={`open vacancies · ${recruit.totalApplications ?? 0} applications`} />
+        <Kpi icon={ClipboardList} tone="slate" label="Resignations in process" value={pending.resignations} sub={`Advances pending ${pending.advances}`} />
+      </div>
+
+      {/* ── Employee directory ─────────────────────────────────── */}
+      <Card title="Employees — click any row for full history" icon={Users} className="scroll-mt-4"
+        right={<span className="text-xs text-gray-500">{filtered.length} shown</span>}>
+        <div id="emp-directory" className="flex flex-col md:flex-row gap-2 mb-3">
+          <div className="flex-1 flex items-center gap-2 border border-gray-200 rounded-xl px-3 py-2 focus-within:border-indigo-400">
+            <Search size={16} className="text-gray-400" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, code, designation, phone…"
+              className="flex-1 text-sm focus:outline-none bg-transparent" />
+          </div>
+          <select value={dept} onChange={(e) => setDept(e.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="">All departments</option>
+            {departments.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+          <select value={peopleStatus} onChange={(e) => setPeopleStatus(e.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="Active">Active</option>
+            <option value="Pending">Pending</option>
+            <option value="Relieved">Relieved</option>
+            <option value="All">All statuses</option>
+          </select>
+        </div>
+        <div className="overflow-x-auto -mx-5">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[11px] uppercase tracking-wide text-gray-500 border-b border-gray-200">
+                <SortTh k="name">Employee</SortTh>
+                <SortTh k="department">Department</SortTh>
+                <SortTh k="company">Company</SortTh>
+                <SortTh k="joiningDate">Joined</SortTh>
+                <SortTh k="salary" right>Salary / mo</SortTh>
+                <SortTh k="presentDays" right>Present ({MONTHS[new Date().getMonth()]})</SortTh>
+                <SortTh k="otHours" right>OT hrs</SortTh>
+                <th className="px-3 py-2 font-semibold">Today</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pageRows.map((p) => (
+                <tr key={p.id} onClick={() => setProfileId(p.id)} className="border-b border-gray-50 hover:bg-indigo-50/50 cursor-pointer">
+                  <td className="px-3 py-2">
+                    <div className="font-semibold text-gray-800">{p.name}</div>
+                    <div className="text-xs text-gray-500">#{p.code} · {p.designation || '—'}</div>
+                  </td>
+                  <td className="px-3 py-2 text-gray-700">{p.department || '—'}</td>
+                  <td className="px-3 py-2 text-gray-500 text-xs max-w-[220px] truncate" title={p.company}>{p.company || '—'}</td>
+                  <td className="px-3 py-2 text-gray-700 whitespace-nowrap">{fmtDate(p.joiningDate) || '—'}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{num(p.salary) ? inr(p.salary) : <span className="text-rose-600 text-xs font-semibold">Not set</span>}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{p.presentDays}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{num(p.otHours) || '—'}</td>
+                  <td className="px-3 py-2">
+                    {p.status !== 'Active' ? <span className="text-xs text-gray-500">{p.status}</span>
+                      : p.presentToday ? <span className="text-xs font-semibold text-emerald-700">Present</span>
+                        : <span className="text-xs text-gray-400">—</span>}
+                  </td>
+                </tr>
+              ))}
+              {!pageRows.length && <tr><td colSpan={8} className="text-center text-gray-400 py-8">No employees match</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        {pages > 1 && (
+          <div className="flex items-center justify-end gap-2 mt-3 text-sm">
+            <span className="text-gray-500">Page {page + 1} of {pages}</span>
+            <button disabled={!page} onClick={() => setPage((p) => p - 1)} className="p-1.5 rounded-lg border border-gray-200 disabled:opacity-40"><ChevronLeft size={16} /></button>
+            <button disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)} className="p-1.5 rounded-lg border border-gray-200 disabled:opacity-40"><ChevronRight size={16} /></button>
+          </div>
+        )}
+      </Card>
+
+      {/* ── Reports ────────────────────────────────────────────── */}
+      <Card title="Reports" icon={FileText}>
+        <div className="flex flex-wrap gap-2">
+          {DASHBOARD_REPORTS.map((r) => (
+            <button key={r.id} type="button"
+              onClick={() => navigate(`/report?report=${r.id}${branchId ? `&branchId=${branchId}` : ''}`)}
+              className="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg hover:bg-indigo-100">
+              {r.label}
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      {profileId && <Employee360Modal employeeId={profileId} onClose={() => setProfileId(null)} />}
     </div>
   );
 };

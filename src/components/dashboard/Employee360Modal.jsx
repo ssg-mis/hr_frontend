@@ -1,0 +1,482 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
+} from 'recharts';
+import {
+  X, Loader2, AlertTriangle, User, IndianRupee, CalendarCheck, CalendarDays, Timer, Wallet,
+  FileText, TrendingUp, TrendingDown, Phone, Mail, Building2, Briefcase, Clock, Landmark, Utensils,
+} from 'lucide-react';
+import { api } from '../../lib/api';
+import { fmtDate } from '../../lib/dateFormat';
+import { inr, num, SERIES, ChartTip } from './dashboardUtils';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const periodLabel = (p) => {
+  if (!p || !/^\d{4}-\d{2}$/.test(p)) return p || '—';
+  const [y, m] = p.split('-');
+  return y === '2000' ? 'Opening' : `${MONTHS[Number(m) - 1]} ${y}`;
+};
+/** "2026-12-15 08:55:00" → "08:55 AM" (attendance times are stored as IST wall clock) */
+const clock = (v) => {
+  if (!v) return '—';
+  const m = String(v).match(/(\d{2}):(\d{2})/);
+  if (!m) return '—';
+  let h = Number(m[1]);
+  const ap = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${String(h).padStart(2, '0')}:${m[2]} ${ap}`;
+};
+const hm = (mins) => {
+  const n = Math.round(num(mins));
+  return n ? `${Math.floor(n / 60)}h ${String(n % 60).padStart(2, '0')}m` : '—';
+};
+
+const STATUS_STYLE = {
+  Active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  Approved: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  Pending: 'bg-amber-50 text-amber-700 border-amber-200',
+  'Pending HOD': 'bg-amber-50 text-amber-700 border-amber-200',
+  'Pending HR': 'bg-amber-50 text-amber-700 border-amber-200',
+  Relieved: 'bg-gray-100 text-gray-600 border-gray-200',
+  Rejected: 'bg-rose-50 text-rose-700 border-rose-200',
+};
+const Badge = ({ children }) => (
+  <span className={`inline-block px-2 py-0.5 rounded-full border text-[11px] font-semibold ${STATUS_STYLE[children] || 'bg-slate-50 text-slate-600 border-slate-200'}`}>
+    {children || '—'}
+  </span>
+);
+
+const Section = ({ title, icon: Icon, children, right }) => (
+  <div className="bg-white border border-gray-200 rounded-xl">
+    <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
+      <h4 className="flex items-center gap-2 text-sm font-bold text-gray-800">
+        {Icon && <Icon size={16} className="text-indigo-600" />} {title}
+      </h4>
+      {right}
+    </div>
+    <div className="p-4">{children}</div>
+  </div>
+);
+
+const Field = ({ label, value }) => (
+  <div className="min-w-0">
+    <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{label}</div>
+    <div className="text-sm font-medium text-gray-800 break-words">{value || value === 0 ? value : '—'}</div>
+  </div>
+);
+
+const Mini = ({ label, value, sub }) => (
+  <div className="rounded-xl border border-gray-200 bg-white px-4 py-3">
+    <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{label}</div>
+    <div className="text-xl font-bold text-gray-900 mt-0.5 tabular-nums">{value}</div>
+    {sub && <div className="text-xs text-gray-500 mt-0.5">{sub}</div>}
+  </div>
+);
+
+const Empty = ({ text = 'No records' }) => <p className="text-sm text-gray-400 py-6 text-center">{text}</p>;
+
+const Table = ({ cols, rows, empty }) =>
+  rows?.length ? (
+    <div className="overflow-x-auto -mx-4">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-left text-[11px] uppercase tracking-wide text-gray-500 border-b border-gray-200">
+            {cols.map((c) => (
+              <th key={c.key} className={`px-4 py-2 font-semibold whitespace-nowrap ${c.right ? 'text-right' : ''}`}>{c.label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={r.id ?? i} className="border-b border-gray-50 hover:bg-gray-50/70">
+              {cols.map((c) => (
+                <td key={c.key} className={`px-4 py-2 whitespace-nowrap text-gray-700 ${c.right ? 'text-right tabular-nums' : ''}`}>
+                  {c.render ? c.render(r) : r[c.key] ?? '—'}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : (
+    <Empty text={empty} />
+  );
+
+const TABS = [
+  { id: 'overview', label: 'Overview', icon: User },
+  { id: 'salary', label: 'Salary & Revisions', icon: IndianRupee },
+  { id: 'attendance', label: 'Attendance', icon: CalendarCheck },
+  { id: 'leave', label: 'Leaves', icon: CalendarDays },
+  { id: 'overtime', label: 'Overtime', icon: Timer },
+  { id: 'payroll', label: 'Payroll', icon: Wallet },
+  { id: 'finance', label: 'Loans & Canteen', icon: Landmark },
+  { id: 'documents', label: 'Documents', icon: FileText },
+];
+
+export default function Employee360Modal({ employeeId, onClose }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [tab, setTab] = useState('overview');
+
+  useEffect(() => {
+    if (!employeeId) return;
+    let alive = true;
+    setData(null); setError(null); setTab('overview');
+    api.get(`/dashboard/employee/${employeeId}/profile`)
+      .then((r) => alive && setData(r.data))
+      .catch((e) => alive && setError(e.message || 'Failed to load employee'));
+    return () => { alive = false; };
+  }, [employeeId]);
+
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const e = data?.employee;
+  const derived = useMemo(() => {
+    if (!data) return null;
+    const history = data.salaryHistory || [];
+    const changes = history.filter((h) => h.previousTotal != null && num(h.total) !== num(h.previousTotal));
+    const first = history[0];
+    const current = num(e?.basicSalary) + num(e?.allowanceSalary);
+    const growth = first && num(first.total) ? ((current - num(first.total)) / num(first.total)) * 100 : null;
+    const balance = (data.leaveBalances || []).find((b) => b.year === new Date().getFullYear()) || data.leaveBalances?.[0];
+    const leaveTaken = (data.leaves || []).filter((l) => l.status === 'Approved').reduce((s, l) => s + num(l.days), 0);
+    const otHours = (data.overtime || []).filter((o) => o.status === 'Approved').reduce((s, o) => s + num(o.hours), 0);
+    const totalPaid = (data.payroll || []).reduce((s, p) => s + num(p.net), 0);
+    const salaryLine = history.map((h) => ({ label: periodLabel(h.effectiveFrom), total: num(h.total) }));
+    const attLine = [...(data.attendanceMonthly || [])].reverse().map((m) => ({
+      label: `${MONTHS[m.month - 1]} ${String(m.year).slice(2)}`, present: num(m.presentDays), absent: num(m.absentDays),
+    }));
+    return { changes, current, growth, balance, leaveTaken, otHours, totalPaid, salaryLine, attLine };
+  }, [data, e]);
+
+  if (!employeeId) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-slate-900/50 backdrop-blur-sm p-0 md:p-6" onClick={onClose}>
+      <div className="relative w-full max-w-6xl bg-slate-50 md:rounded-2xl shadow-2xl flex flex-col overflow-hidden" onClick={(ev) => ev.stopPropagation()}>
+        {/* Header */}
+        <div className="bg-gradient-to-r from-slate-900 via-indigo-900 to-indigo-800 text-white px-6 py-5">
+          <button onClick={onClose} className="absolute top-4 right-4 p-2 rounded-lg hover:bg-white/10" aria-label="Close">
+            <X size={20} />
+          </button>
+          {e ? (
+            <div className="flex items-center gap-4 pr-10">
+              {e.photo ? (
+                <img src={e.photo} alt="" className="w-16 h-16 rounded-2xl object-cover border-2 border-white/30" />
+              ) : (
+                <div className="w-16 h-16 rounded-2xl bg-white/15 flex items-center justify-center text-2xl font-bold">
+                  {(e.name || '?').trim().charAt(0)}
+                </div>
+              )}
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-xl font-bold truncate">{e.name}</h2>
+                  <span className="text-xs font-mono bg-white/15 px-2 py-0.5 rounded">#{e.code}</span>
+                  <Badge>{e.status}</Badge>
+                </div>
+                <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-indigo-100">
+                  <span className="flex items-center gap-1"><Briefcase size={14} />{e.designation || '—'} · {e.department || '—'}</span>
+                  <span className="flex items-center gap-1"><Building2 size={14} />{e.company || '—'}</span>
+                  {e.phone && <span className="flex items-center gap-1"><Phone size={14} />{e.phone}</span>}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="h-16 flex items-center text-indigo-100">Employee profile</div>
+          )}
+        </div>
+
+        {/* Tabs */}
+        <div className="bg-white border-b border-gray-200 px-4 overflow-x-auto">
+          <div className="flex gap-1 min-w-max">
+            {TABS.map((t) => (
+              <button key={t.id} onClick={() => setTab(t.id)}
+                className={`flex items-center gap-1.5 px-3 py-3 text-sm font-semibold border-b-2 transition ${
+                  tab === t.id ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-gray-500 hover:text-gray-800'
+                }`}>
+                <t.icon size={15} /> {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-4">
+          {error && (
+            <div className="flex items-center gap-2 text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-4 text-sm">
+              <AlertTriangle size={18} /> {error}
+            </div>
+          )}
+          {!data && !error && (
+            <div className="flex items-center justify-center py-24 text-gray-500 gap-2"><Loader2 className="animate-spin" /> Loading full profile…</div>
+          )}
+
+          {data && derived && tab === 'overview' && (
+            <>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <Mini label="Current monthly salary" value={inr(derived.current)} sub={`Basic ${inr(e.basicSalary)} + Allow. ${inr(e.allowanceSalary)}`} />
+                <Mini label="Salary growth" value={derived.growth == null ? '—' : `${derived.growth >= 0 ? '+' : ''}${derived.growth.toFixed(1)}%`}
+                  sub={`${derived.changes.length} revision${derived.changes.length === 1 ? '' : 's'} on record`} />
+                <Mini label="Leaves taken" value={`${derived.leaveTaken} days`}
+                  sub={derived.balance ? `${derived.balance.leaveCode} balance ${num(derived.balance.allowed) - num(derived.balance.consumed)} / ${derived.balance.allowed}` : 'No balance set'} />
+                <Mini label="Overtime approved" value={`${derived.otHours.toFixed(1)} h`} sub={`${(data.overtime || []).length} requests`} />
+              </div>
+              <div className="grid lg:grid-cols-2 gap-4">
+                <Section title="Personal" icon={User}>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Field label="Father's name" value={e.fatherName} />
+                    <Field label="Gender" value={e.gender} />
+                    <Field label="Date of birth" value={fmtDate(e.dob)} />
+                    <Field label="Blood group" value={e.bloodGroup} />
+                    <Field label="Qualification" value={e.qualification} />
+                    <Field label="Marital status" value={e.maritalStatus} />
+                    <Field label="Aadhaar" value={e.aadharNo} />
+                    <Field label="PAN" value={e.panNo} />
+                    <Field label="Email" value={e.email} />
+                    <Field label="Phone" value={e.phone} />
+                    <div className="col-span-2"><Field label="Address" value={e.address} /></div>
+                  </div>
+                </Section>
+                <Section title="Job" icon={Briefcase}>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Field label="Joining date" value={fmtDate(e.joiningDate)} />
+                    <Field label="Confirmation" value={fmtDate(e.confirmDate)} />
+                    <Field label="Left on" value={fmtDate(e.leftDate)} />
+                    <Field label="HOD" value={e.hodName} />
+                    <Field label="Shift" value={e.shift ? `${e.shift}${e.shiftStart ? ` (${e.shiftStart}–${e.shiftEnd})` : ''}` : null} />
+                    <Field label="Weekly off" value={e.weeklyOff} />
+                    <Field label="Overtime allowed" value={e.overtimeEnabled ? 'Yes' : 'No'} />
+                    <Field label="Login username" value={e.username} />
+                    <Field label="Pay mode" value={e.payMode} />
+                    <Field label="Bank A/c · IFSC" value={e.bankAccountNo ? `${e.bankAccountNo} · ${e.ifscCode || '—'}` : null} />
+                    <Field label="PF" value={e.pfOptedIn ? `Yes · UAN ${e.uanNumber || '—'}` : 'No'} />
+                    <Field label="ESIC" value={e.esicOptedIn ? `Yes · ${e.esicNumber || '—'}` : 'No'} />
+                  </div>
+                </Section>
+              </div>
+              {(data.resignation || []).length > 0 && (
+                <Section title="Resignation" icon={FileText}>
+                  <Table rows={data.resignation} cols={[
+                    { key: 'requestedAt', label: 'Requested', render: (r) => fmtDate(r.requestedAt) },
+                    { key: 'stage', label: 'Stage', render: (r) => <Badge>{r.stage}</Badge> },
+                    { key: 'reason', label: 'Reason' },
+                    { key: 'lastWorkingDay', label: 'Last working day', render: (r) => fmtDate(r.lastWorkingDay) },
+                    { key: 'finalSettlement', label: 'Settlement', right: true, render: (r) => (r.finalSettlement ? inr(r.finalSettlement) : '—') },
+                  ]} />
+                </Section>
+              )}
+            </>
+          )}
+
+          {data && derived && tab === 'salary' && (
+            <>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <Mini label="Current gross / month" value={inr(derived.current)} />
+                <Mini label="Basic" value={inr(e.basicSalary)} />
+                <Mini label="Allowance" value={inr(e.allowanceSalary)} />
+                <Mini label="Total paid (payroll)" value={inr(derived.totalPaid)} sub={`${(data.payroll || []).length} months`} />
+              </div>
+              {derived.salaryLine.length > 1 && (
+                <Section title="Salary over time" icon={TrendingUp}>
+                  <div className="h-56">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={derived.salaryLine} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                        <CartesianGrid stroke="#eef0f3" vertical={false} />
+                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} />
+                        <YAxis tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} tickFormatter={(v) => inr(v, true)} width={60} />
+                        <Tooltip content={<ChartTip fmt={(v) => inr(v)} />} />
+                        <Line type="stepAfter" dataKey="total" name="Monthly salary" stroke={SERIES[0]} strokeWidth={2} dot={{ r: 4, fill: SERIES[0], stroke: '#fff', strokeWidth: 2 }} activeDot={{ r: 6 }} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </Section>
+              )}
+              <Section title="Salary history (kab kitna badha)" icon={IndianRupee}>
+                <Table rows={[...(data.salaryHistory || [])].reverse()} empty="No salary history" cols={[
+                  { key: 'effectiveFrom', label: 'Effective', render: (r) => periodLabel(r.effectiveFrom) },
+                  { key: 'changeType', label: 'Type', render: (r) => <Badge>{r.changeType}</Badge> },
+                  { key: 'basic', label: 'Basic', right: true, render: (r) => inr(r.basic) },
+                  { key: 'allowance', label: 'Allowance', right: true, render: (r) => inr(r.allowance) },
+                  { key: 'total', label: 'Total', right: true, render: (r) => <b>{inr(r.total)}</b> },
+                  {
+                    key: 'diff', label: 'Change', right: true, render: (r) => {
+                      if (r.previousTotal == null) return '—';
+                      const d = num(r.total) - num(r.previousTotal);
+                      if (!d) return <span className="text-gray-400">No change</span>;
+                      const pct = num(r.previousTotal) ? ` (${((d / num(r.previousTotal)) * 100).toFixed(1)}%)` : '';
+                      return (
+                        <span className={`inline-flex items-center gap-1 font-semibold ${d > 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                          {d > 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}{d > 0 ? '+' : ''}{inr(d)}{pct}
+                        </span>
+                      );
+                    },
+                  },
+                  { key: 'remarks', label: 'Remarks', render: (r) => <span className="text-gray-500">{r.remarks || '—'}</span> },
+                ]} />
+              </Section>
+            </>
+          )}
+
+          {data && derived && tab === 'attendance' && (
+            <>
+              {derived.attLine.length > 0 && (
+                <Section title="Present days per month" icon={CalendarCheck}>
+                  <div className="h-56">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={derived.attLine} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                        <CartesianGrid stroke="#eef0f3" vertical={false} />
+                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} />
+                        <YAxis tick={{ fontSize: 11, fill: '#6b7280' }} tickLine={false} axisLine={false} width={30} allowDecimals={false} />
+                        <Tooltip cursor={{ fill: '#f3f4f6' }} content={<ChartTip fmt={(v) => `${v} days`} />} />
+                        <Bar dataKey="present" name="Present days" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={36} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </Section>
+              )}
+              <Section title="Monthly summary" icon={CalendarDays}>
+                <Table rows={data.attendanceMonthly} empty="No monthly attendance yet" cols={[
+                  { key: 'm', label: 'Month', render: (r) => `${MONTHS[r.month - 1]} ${r.year}` },
+                  { key: 'presentDays', label: 'Present', right: true },
+                  { key: 'halfDays', label: 'Half', right: true },
+                  { key: 'absentDays', label: 'Absent', right: true },
+                  { key: 'leaveDays', label: 'Leave', right: true },
+                  { key: 'weekoffDays', label: 'Week off', right: true },
+                  { key: 'workingHours', label: 'Work hrs', right: true },
+                  { key: 'lateCount', label: 'Late', right: true },
+                  { key: 'earlyLeaveCount', label: 'Early out', right: true },
+                  { key: 'payableDays', label: 'Payable', right: true, render: (r) => <b>{r.payableDays ?? '—'}</b> },
+                ]} />
+              </Section>
+              <Section title="Last 31 days punches" icon={Clock}>
+                <Table rows={data.recentAttendance} cols={[
+                  { key: 'date', label: 'Date', render: (r) => `${fmtDate(r.date)} ${r.weekday}` },
+                  { key: 'checkIn', label: 'In', render: (r) => clock(r.checkIn) },
+                  { key: 'checkOut', label: 'Out', render: (r) => clock(r.checkOut) },
+                  { key: 'workingMinutes', label: 'Worked', right: true, render: (r) => hm(r.workingMinutes) },
+                  { key: 'shiftTag', label: 'Shift', render: (r) => r.shiftTag || '—' },
+                  {
+                    key: 'status', label: 'Status', render: (r) =>
+                      r.checkIn ? <Badge>Present</Badge>
+                        : r.onLeave ? <Badge>On leave</Badge>
+                          : (e.weeklyOff || 'SUN').slice(0, 3).toUpperCase() === r.weekday.toUpperCase() ? <span className="text-xs text-violet-700 font-semibold">Weekly off</span>
+                            : <span className="text-xs text-rose-600 font-semibold">No punch</span>,
+                  },
+                ]} />
+              </Section>
+            </>
+          )}
+
+          {data && derived && tab === 'leave' && (
+            <>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                {(data.leaveBalances || []).map((b) => (
+                  <Mini key={`${b.leaveCode}-${b.year}`} label={`${b.leaveCode} balance ${b.year}`}
+                    value={`${num(b.allowed) - num(b.consumed)} / ${b.allowed}`} sub={`${b.consumed} used`} />
+                ))}
+                <Mini label="Approved leave days" value={derived.leaveTaken} sub={`${(data.leaves || []).length} applications`} />
+              </div>
+              <Section title="Leave history (kab kitna liya)" icon={CalendarDays}>
+                <Table rows={data.leaves} empty="No leave applied" cols={[
+                  { key: 'startDate', label: 'From', render: (r) => fmtDate(r.startDate) },
+                  { key: 'endDate', label: 'To', render: (r) => fmtDate(r.endDate) },
+                  { key: 'days', label: 'Days', right: true },
+                  { key: 'leaveCode', label: 'Type', render: (r) => `${r.leaveCode || ''} ${r.leaveType ? `· ${r.leaveType}` : ''}` },
+                  { key: 'status', label: 'Status', render: (r) => <Badge>{r.status}</Badge> },
+                  { key: 'remark', label: 'Reason', render: (r) => <span className="text-gray-500">{r.remark || '—'}</span> },
+                  { key: 'appliedAt', label: 'Applied on', render: (r) => fmtDate(r.appliedAt) },
+                ]} />
+              </Section>
+            </>
+          )}
+
+          {data && derived && tab === 'overtime' && (
+            <Section title="Overtime requests" icon={Timer} right={<span className="text-xs text-gray-500">Approved total {derived.otHours.toFixed(1)} h</span>}>
+              <Table rows={data.overtime} empty="No overtime" cols={[
+                { key: 'workDate', label: 'Work date', render: (r) => fmtDate(r.workDate) },
+                { key: 'number', label: 'Request #' },
+                { key: 'hours', label: 'Hours', right: true, render: (r) => num(r.hours).toFixed(1) },
+                { key: 'hodStatus', label: 'HOD', render: (r) => <Badge>{r.hodStatus}</Badge> },
+                { key: 'hrStatus', label: 'HR', render: (r) => <Badge>{r.hrStatus}</Badge> },
+                { key: 'status', label: 'Final', render: (r) => <Badge>{r.status}</Badge> },
+                { key: 'reason', label: 'Reason', render: (r) => <span className="text-gray-500">{r.reason || '—'}</span> },
+              ]} />
+            </Section>
+          )}
+
+          {data && derived && tab === 'payroll' && (
+            <Section title="Payroll history (har mahine kitna diya)" icon={Wallet}
+              right={<span className="text-xs text-gray-500">Total net paid {inr(derived.totalPaid)}</span>}>
+              <Table rows={data.payroll} empty="No payroll generated" cols={[
+                { key: 'period', label: 'Month', render: (r) => periodLabel(r.period) },
+                { key: 'daysWorked', label: 'Days', right: true, render: (r) => num(r.daysWorked) },
+                { key: 'gross', label: 'Gross', right: true, render: (r) => inr(r.gross) },
+                { key: 'otAmount', label: 'OT', right: true, render: (r) => (num(r.otAmount) ? `${inr(r.otAmount)} (${num(r.otHours)}h)` : '—') },
+                { key: 'pf', label: 'PF', right: true, render: (r) => inr(r.pf) },
+                { key: 'esic', label: 'ESIC', right: true, render: (r) => inr(r.esic) },
+                { key: 'emi', label: 'EMI', right: true, render: (r) => inr(r.emi) },
+                { key: 'canteen', label: 'Canteen', right: true, render: (r) => inr(r.canteen) },
+                { key: 'net', label: 'Net pay', right: true, render: (r) => <b>{inr(r.net)}</b> },
+                { key: 'source', label: '', render: (r) => <span className="text-[11px] text-gray-400">{r.source === 'final' ? 'Final sheet' : 'Generated'}</span> },
+              ]} />
+            </Section>
+          )}
+
+          {data && derived && tab === 'finance' && (
+            <>
+              <Section title="Loans / EMI" icon={Landmark}>
+                <Table rows={data.loans} empty="No loans" cols={[
+                  { key: 'createdAt', label: 'Taken on', render: (r) => fmtDate(r.createdAt) },
+                  { key: 'loanType', label: 'Type' },
+                  { key: 'loanAmount', label: 'Amount', right: true, render: (r) => inr(r.loanAmount) },
+                  { key: 'emiAmount', label: 'EMI', right: true, render: (r) => inr(r.emiAmount) },
+                  { key: 'paidEmis', label: 'Paid', right: true, render: (r) => `${r.paidEmis ?? 0} / ${r.tenure ?? '—'}` },
+                  { key: 'out', label: 'Outstanding', right: true, render: (r) => inr(Math.max(0, num(r.loanAmount) - num(r.emiAmount) * num(r.paidEmis))) },
+                  { key: 'status', label: 'Status', render: (r) => <Badge>{r.status}</Badge> },
+                ]} />
+              </Section>
+              <Section title="Salary advances" icon={Wallet}>
+                <Table rows={data.advances} empty="No advances" cols={[
+                  { key: 'createdAt', label: 'Date', render: (r) => fmtDate(r.createdAt) },
+                  { key: 'amount', label: 'Amount', right: true, render: (r) => inr(r.amount) },
+                  { key: 'totalRecovered', label: 'Recovered', right: true, render: (r) => inr(r.totalRecovered) },
+                  { key: 'monthlyDeduction', label: 'Per month', right: true, render: (r) => inr(r.monthlyDeduction) },
+                  { key: 'reason', label: 'Reason' },
+                  { key: 'status', label: 'Status', render: (r) => <Badge>{r.status}</Badge> },
+                ]} />
+              </Section>
+              <Section title="Canteen (monthly)" icon={Utensils}>
+                <Table rows={data.canteen} empty="No canteen usage" cols={[
+                  { key: 'period', label: 'Month', render: (r) => periodLabel(r.period) },
+                  { key: 'meals', label: 'Meals', right: true },
+                  { key: 'employeeShare', label: 'Employee paid', right: true, render: (r) => inr(r.employeeShare) },
+                  { key: 'companyShare', label: 'Company paid', right: true, render: (r) => inr(r.companyShare) },
+                ]} />
+              </Section>
+            </>
+          )}
+
+          {data && tab === 'documents' && (
+            <Section title="Documents" icon={FileText}>
+              <Table rows={data.documents} empty="No documents uploaded" cols={[
+                { key: 'docType', label: 'Type' },
+                { key: 'fileName', label: 'File', render: (r) => (r.fileUrl
+                  ? <a href={r.fileUrl} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline">{r.fileName || 'Open'}</a>
+                  : r.fileName || '—') },
+                { key: 'status', label: 'Status', render: (r) => <Badge>{r.status}</Badge> },
+                { key: 'expiryDate', label: 'Expiry', render: (r) => fmtDate(r.expiryDate) || '—' },
+                { key: 'createdAt', label: 'Uploaded', render: (r) => fmtDate(r.createdAt) },
+              ]} />
+              {e?.email && <p className="text-xs text-gray-400 mt-3 flex items-center gap-1"><Mail size={12} /> {e.email}</p>}
+            </Section>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
