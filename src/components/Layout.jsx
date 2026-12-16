@@ -8,7 +8,7 @@ const Layout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-screen bg-brand-page">
       {/* Mobile sidebar backdrop - now handled inside Sidebar component */}
       {/* Sidebar components - now handled inside Sidebar component */}
       <Sidebar

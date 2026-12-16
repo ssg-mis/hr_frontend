@@ -2,13 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Royal Indigo theme */
 body {
-  background: radial-gradient(circle, #3b82f6, #8b5cf6);
+  background: linear-gradient(110deg, #0f172a 0%, #1e1b4b 45%, #3730a3 100%);
   min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .gradient-bg {
-  background: radial-gradient(circle, #3b82f6, #8b5cf6);
+  background: linear-gradient(110deg, #0f172a 0%, #1e1b4b 45%, #3730a3 100%);
 }
 
 .colorful-border {
