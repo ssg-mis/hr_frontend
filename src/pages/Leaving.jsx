@@ -637,7 +637,7 @@ const Leaving = () => {
               <button
                 type="button"
                 onClick={() => setSelectedRow(null)}
-                className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl transition-colors"
+                className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl transition-colors"
               >
                 Close
               </button>
@@ -658,7 +658,7 @@ const Leaving = () => {
                     onClick={() => respond('hr', 'Approved')}
                     className={`px-5 py-2.5 text-white font-semibold rounded-xl transition-all duration-150 flex items-center gap-1.5 ${
                       isFormFullyChecked && !submitting
-                        ? 'bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-150'
+                        ? 'bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-100'
                         : 'bg-gray-300 cursor-not-allowed text-gray-500'
                     }`}
                     title={!isFormFullyChecked ? 'Waiting for Department (HOD), Canteen, Store and Accounts (a Due must be marked Cleared)' : 'HR approval: complete No Dues Clearance and move to F&F Settlement'}

@@ -258,7 +258,7 @@ const VacancyApprovalPage = () => {
                 </div>
               </div>
 
-              <div className="bg-gray-50 p-3 rounded-xl border border-gray-150 flex items-center space-x-4">
+              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 flex items-center space-x-4">
                 <div>
                   <span className="text-xs font-semibold uppercase tracking-wider text-gray-400 block mb-1">Priority</span>
                   <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white text-gray-700 border border-gray-200">
@@ -359,7 +359,7 @@ const VacancyApprovalPage = () => {
                         setShowRejectForm(false);
                         setRejectionRemark('');
                       }}
-                      className="px-4 py-2 border border-gray-250 text-gray-700 font-medium rounded-lg text-xs bg-white hover:bg-gray-50 transition-colors"
+                      className="px-4 py-2 border border-gray-200 text-gray-700 font-medium rounded-lg text-xs bg-white hover:bg-gray-50 transition-colors"
                       disabled={submitting}
                     >
                       Cancel
@@ -443,7 +443,7 @@ const VacancyApprovalPage = () => {
                       <button
                         type="button"
                         onClick={() => setReviewingVacancy(null)}
-                        className="px-5 py-2.5 border border-gray-250 rounded-xl text-gray-700 font-semibold hover:bg-gray-100 transition-colors"
+                        className="px-5 py-2.5 border border-gray-200 rounded-xl text-gray-700 font-semibold hover:bg-gray-100 transition-colors"
                         disabled={submitting}
                       >
                         Close
@@ -463,7 +463,7 @@ const VacancyApprovalPage = () => {
       <div className="space-y-6 page-content p-6 max-w-7xl mx-auto">
 
         {/* Tab Selection Navigation */}
-        <div className="flex border-b border-gray-250">
+        <div className="flex border-b border-gray-200">
           {['Pending', 'Approved', 'Rejected'].map((tab) => {
             const isActive = activeTab === tab;
             const label = tab === 'Pending' ? 'Pending' : tab;
@@ -495,7 +495,7 @@ const VacancyApprovalPage = () => {
                 placeholder="Search by vacancy code, name, or qualification..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="block w-full pl-10 pr-3.5 py-2.5 border border-gray-250 rounded-xl leading-5 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm transition-all"
+                className="block w-full pl-10 pr-3.5 py-2.5 border border-gray-200 rounded-xl leading-5 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm transition-all"
               />
             </div>
 
@@ -503,7 +503,7 @@ const VacancyApprovalPage = () => {
               <select
                 value={deptFilter}
                 onChange={(e) => setDeptFilter(e.target.value)}
-                className="block w-full px-3.5 py-2.5 border border-gray-250 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm transition-all"
+                className="block w-full px-3.5 py-2.5 border border-gray-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm transition-all"
               >
                 <option value="">All Departments</option>
                 {departments.map((dept) => (

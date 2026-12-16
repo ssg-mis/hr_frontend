@@ -286,7 +286,7 @@ const JobApplicationPage = () => {
       </div>
 
       {/* Tab Selection Navigation */}
-      <div className="flex border-b border-gray-250 mb-4 bg-white/50 p-1 rounded-xl">
+      <div className="flex border-b border-gray-200 mb-4 bg-white/50 p-1 rounded-xl">
         {[
           { id: 'ongoing', label: 'Open & Ongoing' },
           { id: 'filled', label: 'Filled / Closed' }
@@ -496,7 +496,7 @@ const JobApplicationPage = () => {
               </div>
             </div>
             <div className="flex justify-end p-6 border-t border-gray-100 bg-gray-50/50">
-              <button onClick={() => setViewingFor(null)} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl transition-all duration-150">Close</button>
+              <button onClick={() => setViewingFor(null)} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl transition-all duration-150">Close</button>
             </div>
           </div>
         </div>,
@@ -576,7 +576,7 @@ const JobApplicationPage = () => {
             </div>
 
             <div className="flex justify-end p-6 border-t border-gray-200 bg-gray-50/50">
-              <button onClick={() => setViewingCandidate(null)} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl transition-all duration-150 text-sm">
+              <button onClick={() => setViewingCandidate(null)} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl transition-all duration-150 text-sm">
                 Close
               </button>
             </div>
@@ -676,7 +676,7 @@ const JobApplicationPage = () => {
               </div>
 
               <div className="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50">
-                <button type="button" onClick={() => setAddingFor(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl transition-all duration-150">Cancel</button>
+                <button type="button" onClick={() => setAddingFor(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl transition-all duration-150">Cancel</button>
                 <button type="submit" disabled={submitting} className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-md shadow-blue-100 transition-all duration-150">
                   {submitting ? 'Saving...' : 'Add Candidate'}
                 </button>

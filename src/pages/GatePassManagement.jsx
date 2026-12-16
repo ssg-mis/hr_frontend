@@ -419,7 +419,7 @@ const GatePassManagement = () => {
           {(isAdmin || isHR) && (
             <button
               onClick={() => setShowShareLinkModal(true)}
-              className="flex items-center gap-2 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 font-semibold px-4 py-2.5 rounded-xl transition duration-200 cursor-pointer text-sm"
+              className="flex items-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold px-4 py-2.5 rounded-xl transition duration-200 cursor-pointer text-sm"
             >
               <Share2 size={17} />
               <span>External Visitor Link</span>
@@ -584,7 +584,7 @@ const GatePassManagement = () => {
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border ${
                           pass.passType === "VISITOR"
-                            ? "bg-purple-50 text-purple-700 border-purple-200"
+                            ? "bg-indigo-50 text-indigo-700 border-indigo-200"
                             : "bg-teal-50 text-teal-700 border-teal-200"
                         }`}
                       >
@@ -605,7 +605,7 @@ const GatePassManagement = () => {
                           <p className="font-semibold text-gray-900 text-sm">{pass.visitorName}</p>
                           <p className="text-xs text-gray-500">Ph: {pass.visitorPhone || "-"}</p>
                           {pass.visitorCompany && (
-                            <p className="text-[11px] text-purple-600 font-medium">Comp: {pass.visitorCompany}</p>
+                            <p className="text-[11px] text-indigo-600 font-medium">Comp: {pass.visitorCompany}</p>
                           )}
                         </div>
                       )}
@@ -737,14 +737,14 @@ const GatePassManagement = () => {
       {showShareLinkModal && (
         <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-gray-200 overflow-hidden">
-            <div className="px-6 py-4 bg-purple-900 text-white flex justify-between items-center">
+            <div className="px-6 py-4 bg-indigo-900 text-white flex justify-between items-center">
               <h3 className="font-bold text-base flex items-center gap-2">
                 <Share2 size={18} />
                 <span>External Visitor Gate Pass Link</span>
               </h3>
               <button
                 onClick={() => setShowShareLinkModal(false)}
-                className="text-purple-200 hover:text-white p-1 rounded-lg"
+                className="text-indigo-200 hover:text-white p-1 rounded-lg"
               >
                 <X size={18} />
               </button>
@@ -764,7 +764,7 @@ const GatePassManagement = () => {
                 />
                 <button
                   onClick={copyVisitorLink}
-                  className="flex items-center gap-1 bg-purple-600 hover:bg-purple-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0"
+                  className="flex items-center gap-1 bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0"
                 >
                   {copied ? <Check size={14} /> : <Copy size={14} />}
                   <span>{copied ? "Copied!" : "Copy Link"}</span>
@@ -776,7 +776,7 @@ const GatePassManagement = () => {
                   href={getPublicVisitorLink()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-purple-700 hover:text-purple-900 font-bold text-xs"
+                  className="inline-flex items-center gap-1.5 text-indigo-700 hover:text-indigo-900 font-bold text-xs"
                 >
                   <span>Open Form Preview</span>
                   <ExternalLink size={14} />
@@ -884,7 +884,7 @@ const GatePassManagement = () => {
                   onClick={() => handleTabChange("VISITOR")}
                   className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 ${
                     activeTab === "VISITOR"
-                      ? "bg-white text-purple-700 shadow-sm"
+                      ? "bg-white text-indigo-700 shadow-sm"
                       : "text-gray-600 hover:text-gray-900"
                   }`}
                 >

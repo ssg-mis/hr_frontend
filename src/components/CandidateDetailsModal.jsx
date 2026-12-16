@@ -283,7 +283,7 @@ const CandidateDetailsModal = ({ candidate, onClose }) => {
         </div>
 
         <div className="flex justify-end p-4 border-t border-gray-200 bg-gray-50/50">
-          <button onClick={onClose} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl text-sm">Close</button>
+          <button onClick={onClose} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl text-sm">Close</button>
         </div>
       </div>
     </div>,

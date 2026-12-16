@@ -369,7 +369,7 @@ const OfferManagement = () => {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1">Total Offered Salary (Auto)</label>
-                    <input type="number" name="offeredSalary" readOnly disabled value={form.offeredSalary} className="w-full border border-gray-255 bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-550 focus:outline-none cursor-not-allowed" />
+                    <input type="number" name="offeredSalary" readOnly disabled value={form.offeredSalary} className="w-full border border-gray-255 bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-500 focus:outline-none cursor-not-allowed" />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1">Target Joining Date *</label>
@@ -382,7 +382,7 @@ const OfferManagement = () => {
                 </div>
               </div>
               <div className="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50 shrink-0">
-                <button type="button" onClick={() => { setOffering(null); setOfferWarning(''); setShouldBypassLimit(false); }} disabled={submitting} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
+                <button type="button" onClick={() => { setOffering(null); setOfferWarning(''); setShouldBypassLimit(false); }} disabled={submitting} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
                 <button
                   type="submit"
                   disabled={submitting || offering.vacancyStatus === 'Closed' || offering.hasFilledCandidate}

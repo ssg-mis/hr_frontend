@@ -992,7 +992,7 @@ const SalaryManagement = () => {
                   <span>Configure Company Week Offs</span>
                 </button>
               </div>
-              <div className="text-xs text-slate-450 font-bold uppercase tracking-wider text-right">
+              <div className="text-xs text-slate-400 font-bold uppercase tracking-wider text-right">
                 Formula: ((Gross Salary) / 365) * (Present + Week Offs + Holidays)
               </div>
             </div>

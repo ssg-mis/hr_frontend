@@ -195,7 +195,7 @@ const PublicDocumentUpload = () => {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
         <div className="flex flex-col items-center justify-center space-y-3">
           <span className="w-12 h-12 rounded-full border-4 border-indigo-700 border-t-transparent animate-spin" />
-          <span className="text-gray-550 font-semibold text-sm">Loading details...</span>
+          <span className="text-gray-500 font-semibold text-sm">Loading details...</span>
         </div>
       </div>
     );
@@ -231,7 +231,7 @@ const PublicDocumentUpload = () => {
               Thank you, <strong className="text-indigo-600">{application?.candidateName}</strong>. Your documents have been successfully uploaded and sent for verification.
             </p>
           </div>
-          <div className="bg-gray-50 p-4 rounded-xl text-left border border-gray-150 space-y-2">
+          <div className="bg-gray-50 p-4 rounded-xl text-left border border-gray-100 space-y-2">
             <div className="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
               <ShieldCheck size={14} className="text-emerald-600" /> Next Stage
             </div>
@@ -265,7 +265,7 @@ const PublicDocumentUpload = () => {
             <p className="text-indigo-200 text-sm mt-1.5">Candidate: <strong className="text-white">{application?.candidateName}</strong></p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-indigo-800/60 text-xs text-indigo-150">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-indigo-800/60 text-xs text-indigo-100">
             <div className="flex items-center space-x-2">
               <Briefcase size={14} className="text-indigo-300 animate-pulse" />
               <span>Post Offered: <strong className="text-white">{application?.offeredDesignation || application?.applyingForPost}</strong></span>
@@ -278,7 +278,7 @@ const PublicDocumentUpload = () => {
         </div>
 
         {/* Upload Form */}
-        <div className="bg-white rounded-2xl shadow-lg border border-gray-150 p-6 sm:p-8">
+        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 sm:p-8">
           <div className="pb-5 border-b border-gray-100 mb-6">
             <h2 className="text-xl font-bold text-gray-900">Verification Checklist</h2>
             <p className="text-xs text-gray-500 mt-1">
@@ -304,7 +304,7 @@ const PublicDocumentUpload = () => {
                   value={formData.aadharNo}
                   onChange={handleAadharChange}
                   placeholder="Enter 12-digit Aadhaar Number"
-                  className="w-full border border-gray-250 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
             </div>

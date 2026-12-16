@@ -668,7 +668,7 @@ const LeaveRequest = () => {
                   if (!stat) return null;
                   return stat.remaining <= 0 ? (
                     <p className="text-xs text-red-600 font-semibold mt-1 flex items-center">
-                      ⚠️ No leave balance left for this leave type (0 days remaining).
+                      No leave balance left for this leave type (0 days remaining).
                     </p>
                   ) : (
                     <p className="text-xs text-emerald-600 font-medium mt-1">

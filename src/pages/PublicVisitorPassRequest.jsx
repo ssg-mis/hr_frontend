@@ -203,7 +203,7 @@ const PublicVisitorPassRequest = () => {
             <div className="pt-4">
               <button
                 onClick={resetForm}
-                className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold px-6 py-3 rounded-xl transition duration-200 shadow-lg shadow-indigo-100 cursor-pointer text-sm"
+                className="bg-indigo-600 hover:bg-indigo-700   text-white font-bold px-6 py-3 rounded-xl transition duration-200 shadow-lg shadow-indigo-100 cursor-pointer text-sm"
               >
                 Submit Another Request
               </button>
@@ -406,7 +406,7 @@ const PublicVisitorPassRequest = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-100 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-base"
+                  className="w-full bg-indigo-600 hover:bg-indigo-700   text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-100 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-base"
                 >
                   {submitting ? (
                     <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />

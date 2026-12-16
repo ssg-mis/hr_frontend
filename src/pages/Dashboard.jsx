@@ -437,7 +437,7 @@ const Dashboard = () => {
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-800 p-6 md:p-8 text-white shadow-xl">
         {/* Decorative ambient background glows */}
         <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-white/10 blur-xl" />
-        <div className="absolute -bottom-16 -left-12 w-64 h-64 rounded-full bg-purple-500/20 blur-2xl" />
+        <div className="absolute -bottom-16 -left-12 w-64 h-64 rounded-full bg-indigo-600/20 blur-2xl" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>

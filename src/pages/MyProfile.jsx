@@ -426,14 +426,14 @@ const MyProfile = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="p-3 bg-gray-50 rounded-xl border border-gray-150">
+            <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
               <span className="text-gray-400 font-semibold uppercase">UAN Number</span>
               <p className="font-mono text-sm font-bold text-gray-800 mt-0.5">
                 {pfData.uanNumber ? pfData.uanNumber : <span className="text-gray-400 italic">Not set by HR</span>}
               </p>
             </div>
 
-            <div className="p-3 bg-gray-50 rounded-xl border border-gray-150">
+            <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
               <span className="text-gray-400 font-semibold uppercase">PF Member Number</span>
               <p className="font-mono text-sm font-bold text-gray-800 mt-0.5">
                 {pfData.pfNumber ? pfData.pfNumber : <span className="text-gray-400 italic">Not set by HR</span>}

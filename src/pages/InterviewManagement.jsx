@@ -486,8 +486,8 @@ const InterviewManagement = () => {
                 </div>
               </div>
               <div className="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50">
-                <button type="button" onClick={() => setRecording(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
-                <button type="submit" disabled={submitting || Boolean(uploadingKey) || (recording.vacancyStatus === 'Closed' && form.result === 'Selected')} className={`px-5 py-2.5 text-white font-semibold rounded-xl transition-colors ${(recording.vacancyStatus === 'Closed' && form.result === 'Selected') ? 'bg-gray-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-150'}`}>{submitting ? 'Saving...' : 'Save Outcome'}</button>
+                <button type="button" onClick={() => setRecording(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
+                <button type="submit" disabled={submitting || Boolean(uploadingKey) || (recording.vacancyStatus === 'Closed' && form.result === 'Selected')} className={`px-5 py-2.5 text-white font-semibold rounded-xl transition-colors ${(recording.vacancyStatus === 'Closed' && form.result === 'Selected') ? 'bg-gray-400 cursor-not-allowed' : 'bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-100'}`}>{submitting ? 'Saving...' : 'Save Outcome'}</button>
               </div>
             </form>
           </div>
@@ -516,7 +516,7 @@ const InterviewManagement = () => {
                 <p className="text-center text-sm text-gray-400 py-10">No outcomes recorded yet.</p>
               ) : (
                 outcomeHistory.map((h) => (
-                  <div key={h.id} className="text-xs bg-gray-50 rounded-lg p-3 border border-gray-150">
+                  <div key={h.id} className="text-xs bg-gray-50 rounded-lg p-3 border border-gray-100">
                     <div className="flex justify-between items-center">
                       {resultBadge(h.result)}
                       <span className="text-gray-400">{fmtDateTime(h.createdAt)}</span>
@@ -548,7 +548,7 @@ const InterviewManagement = () => {
               )}
             </div>
             <div className="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50">
-              <button type="button" onClick={() => setViewingHistory(null)} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Close</button>
+              <button type="button" onClick={() => setViewingHistory(null)} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Close</button>
             </div>
           </div>
         </div>,

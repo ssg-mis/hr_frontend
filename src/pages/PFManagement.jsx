@@ -282,7 +282,7 @@ const PFManagement = () => {
               </div>
             </div>
 
-            <div className="bg-blue-50 border border-blue-150 rounded-2xl p-4 flex items-start gap-3">
+            <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 flex items-start gap-3">
               <AlertCircle size={20} className="text-blue-600 shrink-0 mt-0.5" />
               <div className="text-xs text-blue-900 leading-relaxed">
                 <strong className="font-semibold">PF Scheme Rules:</strong>
@@ -348,7 +348,7 @@ const PFManagement = () => {
               <p className="text-xs font-bold uppercase tracking-wider text-gray-400">Company PF Total (12%)</p>
               <h3 className="text-2xl font-extrabold text-gray-900 mt-1">{fmtINR(totalCompanyPfContribution)}</h3>
             </div>
-            <div className="p-2.5 rounded-xl bg-teal-50 text-teal-600">
+            <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-600">
               <Building size={20} />
             </div>
           </div>
@@ -360,7 +360,7 @@ const PFManagement = () => {
               <p className="text-xs font-bold uppercase tracking-wider text-gray-400">Total Monthly PF (24%)</p>
               <h3 className="text-2xl font-extrabold text-indigo-700 mt-1">{fmtINR(totalCombinedPf)}</h3>
             </div>
-            <div className="p-2.5 rounded-xl bg-purple-50 text-purple-600">
+            <div className="p-2.5 rounded-xl bg-slate-50 text-slate-600">
               <DollarSign size={20} />
             </div>
           </div>
@@ -448,7 +448,7 @@ const PFManagement = () => {
                     {canEdit && <th className="px-5 py-4 text-right">Actions</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-150 text-sm">
+                <tbody className="divide-y divide-gray-100 text-sm">
                   {records.map((rec) => {
                     const empDeduction = rec.employeeDeduction ?? rec.calculatedDeduction ?? 0;
                     const compContribution = rec.companyContribution ?? empDeduction;
@@ -485,10 +485,10 @@ const PFManagement = () => {
                         <td className="px-5 py-4 text-right font-medium text-indigo-600">
                           {fmtINR(empDeduction)}
                         </td>
-                        <td className="px-5 py-4 text-right font-medium text-teal-600">
+                        <td className="px-5 py-4 text-right font-medium text-indigo-600">
                           {fmtINR(compContribution)}
                         </td>
-                        <td className="px-5 py-4 text-right font-bold text-purple-700 bg-purple-50/30">
+                        <td className="px-5 py-4 text-right font-bold text-slate-700 bg-slate-50/30">
                           {fmtINR(totalPfVal)}
                         </td>
                         {canEdit && (

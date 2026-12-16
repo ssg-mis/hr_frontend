@@ -260,7 +260,7 @@ const PublicApplyPage = () => {
               Thank you for applying. Your application for <strong className="text-indigo-600 font-bold">{vacancy?.designationName || vacancy?.vacancyNumber || vacancyNumber}</strong> has been received.
             </p>
           </div>
-          <div className="bg-gray-50 p-4 rounded-xl text-left border border-gray-150 space-y-2">
+          <div className="bg-gray-50 p-4 rounded-xl text-left border border-gray-100 space-y-2">
             <div className="text-xs font-bold uppercase tracking-wider text-gray-400">Next Steps</div>
             <p className="text-xs text-gray-600 leading-relaxed">
               Our hiring team will review your credentials and resume. If your profile matches our requirements, we will contact you directly via the email address or phone number you provided.
@@ -290,7 +290,7 @@ const PublicApplyPage = () => {
             <p className="text-indigo-200 text-sm mt-1.5">{vacancy.departmentName || 'General Operations'}</p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-indigo-800/60 text-xs text-indigo-150">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t border-indigo-800/60 text-xs text-indigo-100">
             <div className="flex items-center space-x-2">
               <Briefcase size={14} className="text-indigo-300" />
               <span>{vacancy.designationName}</span>
@@ -312,7 +312,7 @@ const PublicApplyPage = () => {
 
         {/* Job Details (Read Only) */}
         {(vacancy.jobDescription || vacancy.preferredQualification) && (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-150 p-6 space-y-4">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-4">
             {vacancy.preferredQualification && (
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600 flex items-center mb-1">
@@ -334,7 +334,7 @@ const PublicApplyPage = () => {
         )}
 
         {/* Application Form */}
-        <div className="bg-white rounded-2xl shadow-lg border border-gray-150 p-6 sm:p-8">
+        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 sm:p-8">
           <div className="pb-5 border-b border-gray-100 mb-6">
             <h2 className="text-xl font-bold text-gray-900">Job Application Form</h2>
             <p className="text-xs text-gray-500 mt-1">Please provide accurate personal and professional details.</p>
@@ -351,33 +351,33 @@ const PublicApplyPage = () => {
                   <label className="block text-xs font-bold text-gray-755 uppercase tracking-wider mb-1 flex items-center">
                     <User size={12} className="mr-1.5" /> Full Name <span className="text-red-500 ml-0.5">*</span>
                   </label>
-                  <input type="text" name="candidateName" required value={formData.candidateName} onChange={handleInputChange} placeholder="Enter your first and last name" className="w-full border border-gray-250 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input type="text" name="candidateName" required value={formData.candidateName} onChange={handleInputChange} placeholder="Enter your first and last name" className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-gray-755 uppercase tracking-wider mb-1 flex items-center">
                     <Calendar size={12} className="mr-1.5" /> Date of Birth <span className="text-red-500 ml-0.5">*</span>
                   </label>
-                  <input type="date" name="candidateDob" required max={getMaxDobDate()} value={formData.candidateDob} onChange={handleInputChange} className="w-full border border-gray-250 rounded-xl px-3.5 py-2.5 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input type="date" name="candidateDob" required max={getMaxDobDate()} value={formData.candidateDob} onChange={handleInputChange} className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-gray-755 uppercase tracking-wider mb-1 flex items-center">
                     <Phone size={12} className="mr-1.5" /> Phone Number <span className="text-red-500 ml-0.5">*</span>
                   </label>
-                  <input type="tel" name="candidatePhone" required inputMode="numeric" pattern="\d{10}" maxLength={10} title="Enter a valid 10-digit phone number" value={formData.candidatePhone} onChange={handlePhoneChange} placeholder="e.g. 9876543210" className="w-full border border-gray-250 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input type="tel" name="candidatePhone" required inputMode="numeric" pattern="\d{10}" maxLength={10} title="Enter a valid 10-digit phone number" value={formData.candidatePhone} onChange={handlePhoneChange} placeholder="e.g. 9876543210" className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-gray-755 uppercase tracking-wider mb-1 flex items-center">
                     <Mail size={12} className="mr-1.5" /> Email Address <span className="text-red-500 ml-0.5">*</span>
                   </label>
-                  <input type="email" name="candidateEmail" required title="Enter a valid email address" value={formData.candidateEmail} onChange={handleInputChange} placeholder="e.g. name@example.com" className="w-full border border-gray-250 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input type="email" name="candidateEmail" required title="Enter a valid email address" value={formData.candidateEmail} onChange={handleInputChange} placeholder="e.g. name@example.com" className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-gray-755 uppercase tracking-wider mb-1">Marital Status</label>
-                  <select name="maritalStatus" value={formData.maritalStatus} onChange={handleInputChange} className="w-full border border-gray-250 rounded-xl px-3.5 py-2.5 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <select name="maritalStatus" value={formData.maritalStatus} onChange={handleInputChange} className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <option value="Single">Single</option>
                     <option value="Married">Married</option>
                     <option value="Divorced">Divorced</option>
@@ -386,13 +386,13 @@ const PublicApplyPage = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-gray-755 uppercase tracking-wider mb-1">Aadhaar Number</label>
-                  <input type="text" name="aadharNo" inputMode="numeric" pattern="\d{12}" maxLength={12} title="Enter a valid 12-digit Aadhaar number" value={formData.aadharNo} onChange={handleAadharChange} placeholder="12 digit Aadhaar Number" className="w-full border border-gray-250 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input type="text" name="aadharNo" inputMode="numeric" pattern="\d{12}" maxLength={12} title="Enter a valid 12-digit Aadhaar number" value={formData.aadharNo} onChange={handleAadharChange} placeholder="12 digit Aadhaar Number" className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-gray-755 uppercase tracking-wider mb-1">Present Address</label>
-                <textarea name="presentAddress" rows={2} value={formData.presentAddress} onChange={handleInputChange} placeholder="Enter your current residential address" className="w-full border border-gray-250 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <textarea name="presentAddress" rows={2} value={formData.presentAddress} onChange={handleInputChange} placeholder="Enter your current residential address" className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
             </div>
 
@@ -403,22 +403,22 @@ const PublicApplyPage = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-gray-755 uppercase tracking-wider mb-1">Last / Current Company</label>
-                  <input type="text" name="previousCompany" value={formData.previousCompany} onChange={handleInputChange} placeholder="e.g. Tech Solutions Pvt Ltd" className="w-full border border-gray-250 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input type="text" name="previousCompany" value={formData.previousCompany} onChange={handleInputChange} placeholder="e.g. Tech Solutions Pvt Ltd" className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-gray-755 uppercase tracking-wider mb-1">Total Experience (in Years){vacancy.experienceRequired && <span className="text-red-500 ml-0.5">*</span>}</label>
-                  <input type="number" step="0.1" name="jobExperience" required={vacancy.experienceRequired} value={formData.jobExperience} onChange={handleInputChange} placeholder="e.g. 3.5" className="w-full border border-gray-250 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input type="number" step="0.1" name="jobExperience" required={vacancy.experienceRequired} value={formData.jobExperience} onChange={handleInputChange} placeholder="e.g. 3.5" className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-gray-755 uppercase tracking-wider mb-1">Notice Period (in Days)</label>
-                  <input type="number" name="previousCompanyNoticePeriod" value={formData.previousCompanyNoticePeriod} onChange={handleInputChange} placeholder="e.g. 30" className="w-full border border-gray-250 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input type="number" name="previousCompanyNoticePeriod" value={formData.previousCompanyNoticePeriod} onChange={handleInputChange} placeholder="e.g. 30" className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-gray-755 uppercase tracking-wider mb-1">Last Drawn CTC / Salary</label>
-                  <input type="text" name="lastSalary" value={formData.lastSalary} onChange={handleInputChange} placeholder="e.g. 6,00,000 LPA" className="w-full border border-gray-250 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input type="text" name="lastSalary" value={formData.lastSalary} onChange={handleInputChange} placeholder="e.g. 6,00,000 LPA" className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                 </div>
               </div>
             </div>

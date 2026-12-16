@@ -1098,7 +1098,7 @@ const VacancyPage = () => {
                 </div>
 
                 {/* Section 2: Candidate Specifications */}
-                <div className="border-t border-gray-150 pt-6">
+                <div className="border-t border-gray-100 pt-6">
                   <h4 className="text-xs font-bold text-blue-600 uppercase tracking-wider mb-3">Candidate Specifications</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -1182,7 +1182,7 @@ const VacancyPage = () => {
 
                 {/* Section 3: Job Distribution Channels */}
                 {isEditing && (
-                  <div className="border-t border-gray-150 pt-6">
+                  <div className="border-t border-gray-100 pt-6">
                     <h4 className="text-xs font-bold text-blue-600 uppercase tracking-wider mb-3">Publish & Job Board Integration</h4>
                     <div className="space-y-4">
                       <p className="text-xs text-gray-500">
@@ -1196,7 +1196,7 @@ const VacancyPage = () => {
                               type="button"
                               key={platform}
                               onClick={() => handlePlatformChange(platform)}
-                              className={`flex items-center space-x-2 p-2.5 rounded-xl border text-left transition-all ${isSelected ? 'bg-blue-50 border-blue-200 text-blue-700 font-semibold' : 'bg-white border-gray-250 text-gray-700 hover:bg-gray-50'
+                              className={`flex items-center space-x-2 p-2.5 rounded-xl border text-left transition-all ${isSelected ? 'bg-blue-50 border-blue-200 text-blue-700 font-semibold' : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'
                                 }`}
                             >
                               <span className={`w-2.5 h-2.5 rounded-full ${isSelected ? 'bg-blue-600' : 'bg-gray-300'}`} />
@@ -1219,7 +1219,7 @@ const VacancyPage = () => {
                                       placeholder="e.g. ZipRecruiter, Glassdoor"
                                       value={customPlatformName}
                                       onChange={(e) => setCustomPlatformName(e.target.value)}
-                                      className="w-full border border-gray-350 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-700"
+                                      className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-700"
                                       required={selectedPlatforms.includes('Others')}
                                     />
                                   </div>
@@ -1234,7 +1234,7 @@ const VacancyPage = () => {
                                         placeholder="https://example.com/jobs/view/..."
                                         value={customLinkUrl}
                                         onChange={(e) => setCustomLinkUrl(e.target.value)}
-                                        className="w-full border border-gray-350 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-700"
+                                        className="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-700"
                                         required={selectedPlatforms.includes('Others')}
                                       />
                                     </div>
@@ -1255,7 +1255,7 @@ const VacancyPage = () => {
                                     placeholder={`https://${platform.toLowerCase()}.com/jobs/view/...`}
                                     value={formData.postingLinks[platform] || ''}
                                     onChange={(e) => handleLinkChange(platform, e.target.value)}
-                                    className="w-full border border-gray-350 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-700"
+                                    className="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-700"
                                   />
                                 </div>
                               </div>
@@ -1268,7 +1268,7 @@ const VacancyPage = () => {
                 )}
 
                 {/* Section 4: Extra Details */}
-                <div className="border-t border-gray-150 pt-6">
+                <div className="border-t border-gray-100 pt-6">
                   <h4 className="text-xs font-bold text-blue-600 uppercase tracking-wider mb-3">Other Details</h4>
                   <div className="space-y-4">
                     <div>
@@ -1298,11 +1298,11 @@ const VacancyPage = () => {
 
               </div>
 
-              <div className="flex justify-end gap-2.5 p-6 border-t border-gray-150 bg-gray-50 rounded-b-2xl">
+              <div className="flex justify-end gap-2.5 p-6 border-t border-gray-100 bg-gray-50 rounded-b-2xl">
                 <button
                   type="button"
                   onClick={handleCancel}
-                  className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl transition-all duration-150"
+                  className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl transition-all duration-150"
                   disabled={submitting}
                 >
                   Cancel
@@ -1492,7 +1492,7 @@ const VacancyPage = () => {
                   <button
                     type="button"
                     onClick={() => handleCopyLink(viewingVacancy.shareToken || viewingVacancy.vacancyNumber)}
-                    className="px-4 py-2 border border-green-250 text-green-700 bg-white rounded-xl font-bold hover:bg-green-50 transition-colors flex items-center text-sm shadow-sm"
+                    className="px-4 py-2 border border-green-200 text-green-700 bg-white rounded-xl font-bold hover:bg-green-50 transition-colors flex items-center text-sm shadow-sm"
                   >
                     <Link size={14} className="mr-1.5" />
                     Copy Public Apply Link
@@ -1516,7 +1516,7 @@ const VacancyPage = () => {
                     handleDuplicateClick(viewingVacancy);
                     setViewingVacancy(null);
                   }}
-                  className="px-4 py-2 border border-blue-250 text-blue-700 bg-white rounded-xl font-bold hover:bg-blue-50 transition-colors flex items-center text-sm shadow-sm"
+                  className="px-4 py-2 border border-blue-200 text-blue-700 bg-white rounded-xl font-bold hover:bg-blue-50 transition-colors flex items-center text-sm shadow-sm"
                 >
                   <Copy size={14} className="mr-1.5" />
                   Duplicate Vacancy
@@ -1524,7 +1524,7 @@ const VacancyPage = () => {
                 <button
                   type="button"
                   onClick={() => setViewingVacancy(null)}
-                  className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl transition-all duration-150 text-sm"
+                  className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl transition-all duration-150 text-sm"
                 >
                   Close
                 </button>

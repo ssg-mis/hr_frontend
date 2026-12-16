@@ -712,22 +712,22 @@ const CanteenDashboard = () => {
 
                   {/* Pagination */}
                   {totalLogPages > 1 && (
-                    <div className="p-4 border-t border-gray-150 flex items-center justify-between">
-                      <span className="text-xs text-gray-450">
+                    <div className="p-4 border-t border-gray-100 flex items-center justify-between">
+                      <span className="text-xs text-gray-400">
                         Showing {indexOfFirstLog + 1} to {Math.min(indexOfLastLog, filteredLogs.length)} of {filteredLogs.length} logs
                       </span>
                       <div className="flex gap-2">
                         <button
                           disabled={logPage === 1}
                           onClick={() => setLogPage(prev => Math.max(prev - 1, 1))}
-                          className="p-1 border border-gray-300 rounded hover:bg-gray-150 disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="p-1 border border-gray-300 rounded hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <ChevronLeft size={16} />
                         </button>
                         <button
                           disabled={logPage === totalLogPages}
                           onClick={() => setLogPage(prev => Math.min(prev + 1, totalLogPages))}
-                          className="p-1 border border-gray-300 rounded hover:bg-gray-150 disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="p-1 border border-gray-300 rounded hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <ChevronRight size={16} />
                         </button>
@@ -850,7 +850,7 @@ const CanteenDashboard = () => {
       {showMealModal && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm border border-gray-100 overflow-hidden">
-            <div className="bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-4 flex items-center justify-between text-white">
+            <div className="bg-indigo-600 hover:bg-indigo-700 px-5 py-4 flex items-center justify-between text-white">
               <h3 className="font-bold text-base leading-tight">
                 {editingMeal ? "Update Meal Option" : "Create New Meal Option"}
               </h3>

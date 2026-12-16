@@ -284,7 +284,7 @@ const DocumentVerification = () => {
                           {statusBadge(c.documentsVerified)}
                           <button
                             onClick={() => setViewingDetails(c)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-gray-250 bg-white hover:bg-gray-55 text-gray-700 font-bold rounded-lg text-xs transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-gray-200 bg-white hover:bg-gray-55 text-gray-700 font-bold rounded-lg text-xs transition-colors"
                           >
                             View Details
                           </button>
@@ -337,7 +337,7 @@ const DocumentVerification = () => {
                           <div className="relative" onClick={(e) => e.stopPropagation()}>
                             <button
                               type="button"
-                              className="px-2 py-1 bg-gray-50 border border-gray-250 hover:bg-gray-100 text-[10px] font-bold text-gray-700 rounded-lg flex items-center gap-1 transition-colors"
+                              className="px-2 py-1 bg-gray-50 border border-gray-200 hover:bg-gray-100 text-[10px] font-bold text-gray-700 rounded-lg flex items-center gap-1 transition-colors"
                               disabled={uploadingField === item.field}
                             >
                               {uploadingField === item.field ? 'Uploading...' : 'Upload'}
@@ -361,7 +361,7 @@ const DocumentVerification = () => {
               </div>
             </div>
             <div className="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50">
-              <button type="button" onClick={() => setVerifying(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
+              <button type="button" onClick={() => setVerifying(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
               <button type="button" onClick={() => submitVerification('Rejected')} disabled={submitting} className="inline-flex items-center gap-1.5 px-5 py-2.5 border border-red-200 text-red-600 hover:bg-red-50 font-semibold rounded-xl">
                 <ShieldX size={15} /> Reject
               </button>
@@ -399,7 +399,7 @@ const DocumentVerification = () => {
                   const isChecked = viewingDetails.documentChecklist?.[item.key];
                   const url = item.isLink ? viewingDetails[item.field] : null;
                   return (
-                    <div key={item.key} className="flex items-center justify-between p-3 rounded-xl border border-gray-150 bg-gray-50/50">
+                    <div key={item.key} className="flex items-center justify-between p-3 rounded-xl border border-gray-100 bg-gray-50/50">
                       <div className="flex items-center gap-2">
                         <span className={`w-2.5 h-2.5 rounded-full ${isChecked ? 'bg-emerald-500' : 'bg-red-500'}`} />
                         <span className="text-sm font-semibold text-gray-700">{item.label}</span>
@@ -425,7 +425,7 @@ const DocumentVerification = () => {
                 })}
               </div>
 
-              <div className="bg-gray-50 p-4 rounded-xl border border-gray-150 space-y-1.5">
+              <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 space-y-1.5">
                 <span className="text-xs font-bold text-gray-400 uppercase tracking-wider block">Verification Remarks</span>
                 <p className="text-sm text-gray-700 italic">
                   {viewingDetails.verificationRemark || 'No remarks provided.'}
