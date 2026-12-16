@@ -295,7 +295,7 @@ const OfferManagement = () => {
                             <button onClick={() => recordResponse(c, true)} className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-green-200 text-green-700 hover:bg-green-50 rounded-lg text-xs font-semibold transition-colors">
                               <ThumbsUp size={13} /> Accepted
                             </button>
-                            <button onClick={() => recordResponse(c, false)} className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-red-200 text-red-650 hover:bg-red-50 rounded-lg text-xs font-semibold transition-colors">
+                            <button onClick={() => recordResponse(c, false)} className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-red-200 text-red-700 hover:bg-red-50 rounded-lg text-xs font-semibold transition-colors">
                               <ThumbsDown size={13} /> Declined
                             </button>
                           </div>
@@ -344,7 +344,7 @@ const OfferManagement = () => {
                 {offerWarning && (
                   <div className="bg-red-50 text-red-800 p-4 rounded-xl border border-red-200 text-sm font-semibold flex flex-col gap-1">
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-red-650 animate-pulse" />
+                      <div className="w-2 h-2 rounded-full bg-red-700 animate-pulse" />
                       <span>Slots Limit Exceeded Warning</span>
                     </div>
                     <p className="text-xs text-red-600 font-medium leading-relaxed mt-1">

@@ -286,7 +286,7 @@ const ESICManagement = () => {
           <div className="flex justify-between items-start">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-gray-400">Employee ESIC (0.75%)</p>
-              <h3 className="text-2xl font-extrabold text-teal-600 mt-1">{fmtINR(totalEmployeeEsic)}</h3>
+              <h3 className="text-2xl font-extrabold text-gray-900 mt-1">{fmtINR(totalEmployeeEsic)}</h3>
             </div>
             <div className="p-2.5 rounded-xl bg-teal-50 text-teal-600">
               <ShieldCheck size={20} />
@@ -310,7 +310,7 @@ const ESICManagement = () => {
           <div className="flex justify-between items-start">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-gray-400">Total Monthly ESIC (4.0%)</p>
-              <h3 className="text-2xl font-extrabold text-purple-600 mt-1">{fmtINR(totalCombinedEsic)}</h3>
+              <h3 className="text-2xl font-extrabold text-indigo-700 mt-1">{fmtINR(totalCombinedEsic)}</h3>
             </div>
             <div className="p-2.5 rounded-xl bg-purple-50 text-purple-600">
               <DollarSign size={20} />

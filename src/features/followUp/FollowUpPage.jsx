@@ -342,7 +342,7 @@ const FollowUpPage = () => {
                       <div className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
                       <span>Cannot Schedule Interview</span>
                     </div>
-                    <p className="text-xs text-red-650 font-medium leading-relaxed mt-1">
+                    <p className="text-xs text-red-700 font-medium leading-relaxed mt-1">
                       cant go with the applicant because the vacancy is allready filled if you want to proceed edit the vacancy or add new vacancy
                     </p>
                   </div>

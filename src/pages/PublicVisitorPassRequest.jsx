@@ -149,7 +149,7 @@ const PublicVisitorPassRequest = () => {
         {submittedPass ? (
           /* Confirmation Receipt View */
           <div className="relative bg-white rounded-2xl p-8 sm:p-10 shadow-2xl border border-gray-100 overflow-hidden text-center space-y-6 animate-fadeIn">
-            <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+            <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-700 via-indigo-500 to-indigo-300"></div>
 
             <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto shadow-inner">
               <CheckCircle2 size={36} />
@@ -212,7 +212,7 @@ const PublicVisitorPassRequest = () => {
         ) : (
           /* Visitor Application Form Card */
           <div className="relative bg-white rounded-2xl p-6 sm:p-10 shadow-2xl border border-gray-100 overflow-hidden">
-            <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+            <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-700 via-indigo-500 to-indigo-300"></div>
 
             <div className="mb-8 border-b border-gray-100 pb-5">
               <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 flex items-center gap-3">

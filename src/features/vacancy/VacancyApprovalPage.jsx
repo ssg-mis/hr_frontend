@@ -295,7 +295,7 @@ const VacancyApprovalPage = () => {
                 {reviewingVacancy.remarks && (
                   <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-1.5">Remarks</h4>
-                    <p className="text-sm text-gray-650">{reviewingVacancy.remarks}</p>
+                    <p className="text-sm text-gray-700">{reviewingVacancy.remarks}</p>
                   </div>
                 )}
 
@@ -625,7 +625,7 @@ const VacancyApprovalPage = () => {
                 <button
                   onClick={() => handlePageChange(pagination.page - 1)}
                   disabled={pagination.page === 1}
-                  className="relative inline-flex items-center rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-750 hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                  className="relative inline-flex items-center rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50 transition-colors"
                 >
                   Previous
                 </button>

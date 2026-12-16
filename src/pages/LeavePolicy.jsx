@@ -568,8 +568,8 @@ const LeavePolicy = () => {
                                         <tr key={idx} className="hover:bg-gray-50/50 transition-colors">
                                             <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">{policy.leaveName}</td>
                                             <td className="px-6 py-4 whitespace-nowrap text-sm text-center text-gray-700 font-medium">{balance.limit}</td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-center font-bold text-red-650">{balance.taken}</td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-center font-bold text-green-650">{pending}</td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-center font-bold text-red-700">{balance.taken}</td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-center font-bold text-green-700">{pending}</td>
                                         </tr>
                                     );
                                 })}

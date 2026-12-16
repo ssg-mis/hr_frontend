@@ -346,7 +346,7 @@ const PFManagement = () => {
           <div className="flex justify-between items-start">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-gray-400">Company PF Total (12%)</p>
-              <h3 className="text-2xl font-extrabold text-teal-600 mt-1">{fmtINR(totalCompanyPfContribution)}</h3>
+              <h3 className="text-2xl font-extrabold text-gray-900 mt-1">{fmtINR(totalCompanyPfContribution)}</h3>
             </div>
             <div className="p-2.5 rounded-xl bg-teal-50 text-teal-600">
               <Building size={20} />
@@ -358,7 +358,7 @@ const PFManagement = () => {
           <div className="flex justify-between items-start">
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-gray-400">Total Monthly PF (24%)</p>
-              <h3 className="text-2xl font-extrabold text-purple-600 mt-1">{fmtINR(totalCombinedPf)}</h3>
+              <h3 className="text-2xl font-extrabold text-indigo-700 mt-1">{fmtINR(totalCombinedPf)}</h3>
             </div>
             <div className="p-2.5 rounded-xl bg-purple-50 text-purple-600">
               <DollarSign size={20} />

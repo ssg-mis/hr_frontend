@@ -254,7 +254,7 @@ const SelectionProcess = () => {
                 {selectionWarning && (
                   <div className="bg-red-50 text-red-800 p-4 rounded-xl border border-red-200 text-sm font-semibold flex flex-col gap-1">
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-red-650 animate-pulse" />
+                      <div className="w-2 h-2 rounded-full bg-red-700 animate-pulse" />
                       <span>Slots Limit Exceeded Warning</span>
                     </div>
                     <p className="text-xs text-red-600 font-medium leading-relaxed mt-1">

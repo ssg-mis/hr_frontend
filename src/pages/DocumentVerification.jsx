@@ -407,7 +407,7 @@ const DocumentVerification = () => {
                       <div className="flex items-center gap-3">
                         {item.isLink ? (
                           url ? (
-                            <a href={url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-650 hover:text-blue-800 font-semibold flex items-center gap-1">
+                            <a href={url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-700 hover:text-blue-800 font-semibold flex items-center gap-1">
                               View <ExternalLink size={11} />
                             </a>
                           ) : (

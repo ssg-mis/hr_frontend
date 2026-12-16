@@ -377,7 +377,7 @@ const PublicApplyPage = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-gray-755 uppercase tracking-wider mb-1">Marital Status</label>
-                  <select name="maritalStatus" value={formData.maritalStatus} onChange={handleInputChange} className="w-full border border-gray-250 rounded-xl px-3.5 py-2.5 text-sm bg-white text-gray-850 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <select name="maritalStatus" value={formData.maritalStatus} onChange={handleInputChange} className="w-full border border-gray-250 rounded-xl px-3.5 py-2.5 text-sm bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <option value="Single">Single</option>
                     <option value="Married">Married</option>
                     <option value="Divorced">Divorced</option>

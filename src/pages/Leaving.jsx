@@ -402,7 +402,7 @@ const Leaving = () => {
                               checklist.handoverStatus === 'Approved' ? 'bg-green-50 border border-green-200 text-green-700' :
                               checklist.handoverStatus === 'Rejected' ? 'bg-red-50 border border-red-200 text-red-700' :
                               checklist.handoverStatus === 'Pending HOD' ? 'bg-amber-50 border border-amber-200 text-amber-700' :
-                              'bg-gray-50 border border-gray-200 text-gray-650'
+                              'bg-gray-50 border border-gray-200 text-gray-700'
                             }`}>
                               {checklist.handoverStatus || 'Not Prompted'}
                             </span>

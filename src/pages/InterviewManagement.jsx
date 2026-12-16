@@ -379,7 +379,7 @@ const InterviewManagement = () => {
                       <div className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
                       <span>Cannot Send Offer</span>
                     </div>
-                    <p className="text-xs text-red-650 font-medium leading-relaxed mt-1">
+                    <p className="text-xs text-red-700 font-medium leading-relaxed mt-1">
                       can not send offer edit the vacancy or create new one
                     </p>
                   </div>

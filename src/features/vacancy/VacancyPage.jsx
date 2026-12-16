@@ -593,25 +593,25 @@ const VacancyPage = () => {
 
   const getPriorityStyle = (priority) => {
     switch (priority) {
-      case 'High': return 'bg-red-500';
-      case 'Low': return 'bg-blue-400';
-      default: return 'bg-amber-500';
+      case 'High': return 'bg-red-50 text-red-700 border-red-200';
+      case 'Low': return 'bg-slate-100 text-slate-700 border-slate-200';
+      default: return 'bg-amber-50 text-amber-800 border-amber-200';
     }
   };
 
   const getStatusStyle = (status) => {
     switch (status) {
-      case 'Closed': return 'bg-gray-400';
-      case 'OnHold': return 'bg-amber-500';
-      case 'Interviewing': return 'bg-purple-400';
+      case 'Closed': return 'bg-gray-100 text-gray-600 border-gray-200';
+      case 'OnHold': return 'bg-amber-50 text-amber-800 border-amber-200';
+      case 'Interviewing': return 'bg-violet-50 text-violet-700 border-violet-200';
       case 'NeedMore':
-      default: return 'bg-emerald-500';
+      default: return 'bg-emerald-50 text-emerald-700 border-emerald-200';
     }
   };
 
   const getStatusLabel = (status) => {
     switch (status) {
-      case 'NeedMore': return 'Open (Need Candidates)';
+      case 'NeedMore': return 'Open';
       case 'Interviewing': return 'Interviewing';
       case 'OnHold': return 'On Hold';
       case 'Closed': return 'Closed';
@@ -649,10 +649,10 @@ const VacancyPage = () => {
 
   const statCards = [
     { label: 'Total Vacancies', value: stats.total, Icon: Briefcase, tint: 'bg-indigo-50 text-indigo-600 border border-indigo-100', valueColor: 'text-gray-900' },
-    { label: 'Open', value: stats.open, Icon: Lock, tint: 'bg-green-50 text-green-700 border border-green-100', valueColor: 'text-green-700' },
-    { label: 'In Progress', value: stats.inProgress, Icon: Clock, tint: 'bg-amber-50 text-amber-700 border border-amber-100', valueColor: 'text-amber-700' },
-    { label: 'Total Positions', value: stats.totalPositions, Icon: Users, tint: 'bg-blue-50 text-blue-600 border border-blue-100', valueColor: 'text-blue-600' },
-    { label: 'Closing in 7 days', value: stats.closingIn7, Icon: AlertCircle, tint: 'bg-red-50 text-red-700 border border-red-100', valueColor: stats.closingIn7 > 0 ? 'text-red-650' : 'text-gray-950' },
+    { label: 'Open', value: stats.open, Icon: Lock, tint: 'bg-green-50 text-green-700 border border-green-100', valueColor: 'text-gray-900' },
+    { label: 'In Progress', value: stats.inProgress, Icon: Clock, tint: 'bg-amber-50 text-amber-700 border border-amber-100', valueColor: 'text-gray-900' },
+    { label: 'Total Positions', value: stats.totalPositions, Icon: Users, tint: 'bg-blue-50 text-blue-600 border border-blue-100', valueColor: 'text-gray-900' },
+    { label: 'Closing in 7 days', value: stats.closingIn7, Icon: AlertCircle, tint: 'bg-red-50 text-red-700 border border-red-100', valueColor: stats.closingIn7 > 0 ? 'text-red-700' : 'text-gray-900' },
   ];
 
   return (
@@ -947,7 +947,7 @@ const VacancyPage = () => {
             <div className="flex justify-between items-center p-6 border-b border-gray-200">
               <div>
                 <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                  <Briefcase size={18} className="text-blue-650" /> {isEditing ? 'Edit Vacancy' : 'Create New Vacancy'}
+                  <Briefcase size={18} className="text-blue-700" /> {isEditing ? 'Edit Vacancy' : 'Create New Vacancy'}
                 </h3>
                 <p className="text-xs text-gray-500 mt-0.5">
                   Fill in candidate qualifications, closing details, and platform links.
@@ -1015,7 +1015,7 @@ const VacancyPage = () => {
                             setNewDesigDeptId(formData.departmentId || '');
                             setShowAddDesig(true);
                           }}
-                          className="text-xs text-blue-650 hover:text-blue-800 font-semibold hover:underline"
+                          className="text-xs text-blue-700 hover:text-blue-800 font-semibold hover:underline"
                         >
                           + Add New
                         </button>
@@ -1043,7 +1043,7 @@ const VacancyPage = () => {
                         <button
                           type="button"
                           onClick={() => setShowAddDept(true)}
-                          className="text-xs text-blue-650 hover:text-blue-800 font-semibold hover:underline"
+                          className="text-xs text-blue-700 hover:text-blue-800 font-semibold hover:underline"
                         >
                           + Add New
                         </button>
@@ -1196,7 +1196,7 @@ const VacancyPage = () => {
                               type="button"
                               key={platform}
                               onClick={() => handlePlatformChange(platform)}
-                              className={`flex items-center space-x-2 p-2.5 rounded-xl border text-left transition-all ${isSelected ? 'bg-blue-50 border-blue-200 text-blue-700 font-semibold' : 'bg-white border-gray-250 text-gray-650 hover:bg-gray-50'
+                              className={`flex items-center space-x-2 p-2.5 rounded-xl border text-left transition-all ${isSelected ? 'bg-blue-50 border-blue-200 text-blue-700 font-semibold' : 'bg-white border-gray-250 text-gray-700 hover:bg-gray-50'
                                 }`}
                             >
                               <span className={`w-2.5 h-2.5 rounded-full ${isSelected ? 'bg-blue-600' : 'bg-gray-300'}`} />
@@ -1492,7 +1492,7 @@ const VacancyPage = () => {
                   <button
                     type="button"
                     onClick={() => handleCopyLink(viewingVacancy.shareToken || viewingVacancy.vacancyNumber)}
-                    className="px-4 py-2 border border-green-250 text-green-650 bg-white rounded-xl font-bold hover:bg-green-50 transition-colors flex items-center text-sm shadow-sm"
+                    className="px-4 py-2 border border-green-250 text-green-700 bg-white rounded-xl font-bold hover:bg-green-50 transition-colors flex items-center text-sm shadow-sm"
                   >
                     <Link size={14} className="mr-1.5" />
                     Copy Public Apply Link
@@ -1516,7 +1516,7 @@ const VacancyPage = () => {
                     handleDuplicateClick(viewingVacancy);
                     setViewingVacancy(null);
                   }}
-                  className="px-4 py-2 border border-blue-250 text-blue-650 bg-white rounded-xl font-bold hover:bg-blue-50 transition-colors flex items-center text-sm shadow-sm"
+                  className="px-4 py-2 border border-blue-250 text-blue-700 bg-white rounded-xl font-bold hover:bg-blue-50 transition-colors flex items-center text-sm shadow-sm"
                 >
                   <Copy size={14} className="mr-1.5" />
                   Duplicate Vacancy

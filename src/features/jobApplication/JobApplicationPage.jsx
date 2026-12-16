@@ -302,7 +302,7 @@ const JobApplicationPage = () => {
               }}
               className={`flex-1 py-2.5 text-center text-sm font-semibold rounded-lg transition-all ${
                 isActive
-                  ? 'bg-white text-indigo-650 shadow-sm border border-gray-200/50'
+                  ? 'bg-white text-indigo-700 shadow-sm border border-gray-200/50'
                   : 'text-gray-500 hover:text-gray-900'
               }`}
             >
