@@ -12,7 +12,7 @@ import { fmtDate as fmtDateDMY } from '../lib/dateFormat';
 
 const Avatar = ({ name, size = "md" }) => {
   const initials = (name || "?").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
-  const colors = ["bg-violet-500", "bg-blue-500", "bg-emerald-500", "bg-amber-500", "bg-rose-500", "bg-cyan-500", "bg-indigo-500"];
+  const colors = ["bg-violet-500", "bg-sky-600", "bg-emerald-500", "bg-amber-500", "bg-rose-500", "bg-cyan-600", "bg-indigo-500"];
   const color = colors[(name || "").charCodeAt(0) % colors.length];
   const sz = size === "lg" ? "w-14 h-14 text-lg" : "w-9 h-9 text-sm";
   return (
@@ -1223,7 +1223,7 @@ const AttendanceDashboard = () => {
 
       {/* Biometric Sync Indicator Banner */}
       {syncing && (
-        <div className="bg-indigo-50 border border-indigo-150 rounded-2xl p-4 flex items-center gap-3 animate-pulse shadow-sm">
+        <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 flex items-center gap-3 animate-pulse shadow-sm">
           <div className="animate-spin rounded-full h-5 w-5 border-2 border-indigo-600 border-t-transparent shrink-0"></div>
           <div className="min-w-0 flex-1">
             <h4 className="text-sm font-bold text-indigo-950">Syncing Biometric Logs...</h4>
@@ -1633,7 +1633,7 @@ const AttendanceDashboard = () => {
                 {selectedSessionTimeline.events.length === 0 ? (
                   <p className="text-sm text-gray-400 italic text-center py-4 bg-gray-50 rounded-xl border border-dashed border-gray-200">No raw punches recorded for this shift window.</p>
                 ) : (
-                  <div className="relative pl-6 border-l-2 border-indigo-150 space-y-4 pt-1">
+                  <div className="relative pl-6 border-l-2 border-indigo-100 space-y-4 pt-1">
                     {selectedSessionTimeline.events.map((ev) => (
                       <div key={ev.id} className="relative group">
                         {/* Timeline dot */}
@@ -1641,7 +1641,7 @@ const AttendanceDashboard = () => {
                           ${ev.eventType === "CHECK_IN" ? "bg-emerald-500 ring-4 ring-emerald-50" : "bg-rose-500 ring-4 ring-rose-50"}
                         `}></span>
 
-                        <div className="flex justify-between items-center bg-gray-50 hover:bg-indigo-50/50 p-2.5 rounded-xl border border-gray-150 transition duration-150">
+                        <div className="flex justify-between items-center bg-gray-50 hover:bg-indigo-50/50 p-2.5 rounded-xl border border-gray-100 transition duration-150">
                           <div>
                             <h5 className="font-bold text-gray-900 text-xs">
                               {ev.eventType === "CHECK_IN" ? "Checked In (Punch)" : "Checked Out (Punch)"}
@@ -1691,7 +1691,7 @@ const AttendanceDashboard = () => {
 
             <div className="p-6 space-y-4">
               {/* Employee & Date Banner */}
-              <div className="bg-gray-50 border border-gray-150 rounded-xl p-3 flex justify-between items-center">
+              <div className="bg-gray-50 border border-gray-100 rounded-xl p-3 flex justify-between items-center">
                 <div>
                   <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Employee</span>
                   <p className="font-bold text-gray-800 text-sm mt-0.5">
@@ -1888,7 +1888,7 @@ const AttendanceDashboard = () => {
         <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center bg-black bg-opacity-60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl max-w-lg w-full mx-4 shadow-2xl border border-gray-200 overflow-hidden transform transition-all duration-300">
             {/* Gradient Header */}
-            <div className="bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-5 flex items-center justify-between text-white">
+            <div className="bg-indigo-600 px-6 py-5 flex items-center justify-between text-white">
               <div className="flex items-center gap-3">
                 <Avatar name={selectedEmployeeInfo.candidateName} size="lg" />
                 <div>
@@ -2050,7 +2050,7 @@ const AttendanceDashboard = () => {
                   Compensation Info
                 </h4>
                 <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div className="bg-gray-50 border border-gray-150 rounded-xl p-3 flex items-center justify-between">
+                  <div className="bg-gray-50 border border-gray-100 rounded-xl p-3 flex items-center justify-between">
                     <div>
                       <span className="text-[10px] font-bold text-gray-400 uppercase block tracking-wider">Base Salary</span>
                       <span className="text-base font-extrabold text-gray-800 mt-0.5 block">
@@ -2059,7 +2059,7 @@ const AttendanceDashboard = () => {
                     </div>
                     <DollarSign size={20} className="text-indigo-500 shrink-0" />
                   </div>
-                  <div className="bg-gray-50 border border-gray-150 rounded-xl p-3 flex items-center justify-between">
+                  <div className="bg-gray-50 border border-gray-100 rounded-xl p-3 flex items-center justify-between">
                     <div>
                       <span className="text-[10px] font-bold text-gray-400 uppercase block tracking-wider">Allowance Salary</span>
                       <span className="text-base font-extrabold text-gray-800 mt-0.5 block">

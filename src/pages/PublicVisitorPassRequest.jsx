@@ -149,7 +149,7 @@ const PublicVisitorPassRequest = () => {
         {submittedPass ? (
           /* Confirmation Receipt View */
           <div className="relative bg-white rounded-2xl p-8 sm:p-10 shadow-2xl border border-gray-100 overflow-hidden text-center space-y-6 animate-fadeIn">
-            <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+            <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-700 via-indigo-500 to-indigo-300"></div>
 
             <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center mx-auto shadow-inner">
               <CheckCircle2 size={36} />
@@ -203,7 +203,7 @@ const PublicVisitorPassRequest = () => {
             <div className="pt-4">
               <button
                 onClick={resetForm}
-                className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold px-6 py-3 rounded-xl transition duration-200 shadow-lg shadow-indigo-100 cursor-pointer text-sm"
+                className="bg-indigo-600 hover:bg-indigo-700   text-white font-bold px-6 py-3 rounded-xl transition duration-200 shadow-lg shadow-indigo-100 cursor-pointer text-sm"
               >
                 Submit Another Request
               </button>
@@ -212,7 +212,7 @@ const PublicVisitorPassRequest = () => {
         ) : (
           /* Visitor Application Form Card */
           <div className="relative bg-white rounded-2xl p-6 sm:p-10 shadow-2xl border border-gray-100 overflow-hidden">
-            <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+            <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-700 via-indigo-500 to-indigo-300"></div>
 
             <div className="mb-8 border-b border-gray-100 pb-5">
               <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 flex items-center gap-3">
@@ -406,7 +406,7 @@ const PublicVisitorPassRequest = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-100 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-base"
+                  className="w-full bg-indigo-600 hover:bg-indigo-700   text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-100 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-base"
                 >
                   {submitting ? (
                     <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />

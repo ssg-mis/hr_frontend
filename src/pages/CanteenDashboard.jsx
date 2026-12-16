@@ -496,7 +496,7 @@ const CanteenDashboard = () => {
                     {pieChartData.map((item, idx) => (
                       <div key={idx} className="flex items-center space-x-2.5 text-xs text-gray-600">
                         <div className="w-3 h-3 rounded" style={{ backgroundColor: item.color }}></div>
-                        <span className="font-medium text-gray-850 flex-1">{item.name}</span>
+                        <span className="font-medium text-gray-800 flex-1">{item.name}</span>
                         <span className="font-bold text-gray-900">{item.value} ({Math.round(item.value / totalMealsCount * 100)}%)</span>
                       </div>
                     ))}
@@ -577,8 +577,8 @@ const CanteenDashboard = () => {
                       <tr key={emp.employeeId} className="hover:bg-gray-50/80 transition-colors">
                         <td className="px-6 py-4 font-semibold text-gray-900">{emp.employeeCode}</td>
                         <td className="px-6 py-4 font-medium text-gray-900">{emp.employeeName}</td>
-                        <td className="px-6 py-4 text-gray-650">{emp.departmentName}</td>
-                        <td className="px-6 py-4 text-center font-bold text-indigo-650">{emp.totalMeals}</td>
+                        <td className="px-6 py-4 text-gray-700">{emp.departmentName}</td>
+                        <td className="px-6 py-4 text-center font-bold text-indigo-700">{emp.totalMeals}</td>
                         <td className="px-6 py-4 text-center text-gray-500">{emp.breakdown.Breakfast || 0}</td>
                         <td className="px-6 py-4 text-center text-gray-500">{emp.breakdown.Lunch || 0}</td>
                         <td className="px-6 py-4 text-center text-gray-500">{emp.breakdown.Snack || 0}</td>
@@ -697,7 +697,7 @@ const CanteenDashboard = () => {
                             <td className="px-6 py-4 text-xs font-mono text-gray-400">#{log.id}</td>
                             <td className="px-6 py-4 font-semibold text-gray-900">{log.employeeCode}</td>
                             <td className="px-6 py-4 font-medium text-gray-900">{log.employeeName}</td>
-                            <td className="px-6 py-4 text-gray-650">{log.mealName}</td>
+                            <td className="px-6 py-4 text-gray-700">{log.mealName}</td>
                             <td className="px-6 py-4 text-center text-xs text-gray-500">
                               {fmtDateTime(log.servedAt)}
                             </td>
@@ -712,22 +712,22 @@ const CanteenDashboard = () => {
 
                   {/* Pagination */}
                   {totalLogPages > 1 && (
-                    <div className="p-4 border-t border-gray-150 flex items-center justify-between">
-                      <span className="text-xs text-gray-450">
+                    <div className="p-4 border-t border-gray-100 flex items-center justify-between">
+                      <span className="text-xs text-gray-400">
                         Showing {indexOfFirstLog + 1} to {Math.min(indexOfLastLog, filteredLogs.length)} of {filteredLogs.length} logs
                       </span>
                       <div className="flex gap-2">
                         <button
                           disabled={logPage === 1}
                           onClick={() => setLogPage(prev => Math.max(prev - 1, 1))}
-                          className="p-1 border border-gray-300 rounded hover:bg-gray-150 disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="p-1 border border-gray-300 rounded hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <ChevronLeft size={16} />
                         </button>
                         <button
                           disabled={logPage === totalLogPages}
                           onClick={() => setLogPage(prev => Math.min(prev + 1, totalLogPages))}
-                          className="p-1 border border-gray-300 rounded hover:bg-gray-150 disabled:opacity-40 disabled:cursor-not-allowed"
+                          className="p-1 border border-gray-300 rounded hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <ChevronRight size={16} />
                         </button>
@@ -794,7 +794,7 @@ const CanteenDashboard = () => {
                         {!["Breakfast", "Lunch", "Snack", "Dinner"].includes(meal.name) && (
                           <button
                             onClick={() => handleDeleteMeal(meal.id)}
-                            className="p-1 hover:text-red-650 transition-colors cursor-pointer inline-block"
+                            className="p-1 hover:text-red-700 transition-colors cursor-pointer inline-block"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -850,7 +850,7 @@ const CanteenDashboard = () => {
       {showMealModal && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-gray-900/60 backdrop-blur-sm">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm border border-gray-100 overflow-hidden">
-            <div className="bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-4 flex items-center justify-between text-white">
+            <div className="bg-indigo-600 hover:bg-indigo-700 px-5 py-4 flex items-center justify-between text-white">
               <h3 className="font-bold text-base leading-tight">
                 {editingMeal ? "Update Meal Option" : "Create New Meal Option"}
               </h3>
@@ -939,7 +939,7 @@ const CanteenDashboard = () => {
                 <button
                   type="submit"
                   disabled={submittingMeal}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-750 disabled:bg-slate-405 text-white font-bold rounded-lg text-xs transition-all shadow-md shadow-indigo-600/10 flex items-center justify-center"
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-405 text-white font-bold rounded-lg text-xs transition-all shadow-md shadow-indigo-600/10 flex items-center justify-center"
                 >
                   {submittingMeal ? (
                     <RefreshCw size={14} className="animate-spin" />

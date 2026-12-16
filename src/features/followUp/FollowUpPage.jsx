@@ -292,7 +292,7 @@ const FollowUpPage = () => {
                     <h4 className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2 flex items-center gap-1"><CalendarClock size={12} /> Previous Follow-ups</h4>
                     <div className="space-y-2 max-h-40 overflow-y-auto">
                       {history.map((h) => (
-                        <div key={h.id} className="text-xs bg-gray-50 rounded-lg p-2.5 border border-gray-150">
+                        <div key={h.id} className="text-xs bg-gray-50 rounded-lg p-2.5 border border-gray-100">
                           <div className="flex justify-between">
                             <span className="font-semibold text-gray-700">{h.outcome || '—'}</span>
                             <span className="text-gray-400">{fmtDateTime(h.createdAt)}</span>
@@ -314,7 +314,7 @@ const FollowUpPage = () => {
                 )}
               </div>
               <div className="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50">
-                <button type="button" onClick={() => setFollowingUp(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
+                <button type="button" onClick={() => setFollowingUp(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
                 <button type="submit" disabled={submitting || uploading} className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl">{submitting ? 'Saving...' : 'Log Follow-up'}</button>
               </div>
             </form>
@@ -342,7 +342,7 @@ const FollowUpPage = () => {
                       <div className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />
                       <span>Cannot Schedule Interview</span>
                     </div>
-                    <p className="text-xs text-red-650 font-medium leading-relaxed mt-1">
+                    <p className="text-xs text-red-700 font-medium leading-relaxed mt-1">
                       cant go with the applicant because the vacancy is allready filled if you want to proceed edit the vacancy or add new vacancy
                     </p>
                   </div>
@@ -363,8 +363,8 @@ const FollowUpPage = () => {
                 </div>
               </div>
               <div className="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50">
-                <button type="button" onClick={() => setScheduling(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-250 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
-                <button type="submit" disabled={submitting || scheduling.vacancyStatus === 'Closed'} className={`px-5 py-2.5 font-semibold rounded-xl text-white transition-colors ${scheduling.vacancyStatus === 'Closed' ? 'bg-gray-400 cursor-not-allowed shadow-none' : 'bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-150'}`}>{submitting ? 'Scheduling...' : 'Schedule & Move to Interview'}</button>
+                <button type="button" onClick={() => setScheduling(null)} disabled={submitting} className="px-5 py-2.5 border border-gray-200 bg-white hover:bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
+                <button type="submit" disabled={submitting || scheduling.vacancyStatus === 'Closed'} className={`px-5 py-2.5 font-semibold rounded-xl text-white transition-colors ${scheduling.vacancyStatus === 'Closed' ? 'bg-gray-400 cursor-not-allowed shadow-none' : 'bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-100'}`}>{submitting ? 'Scheduling...' : 'Schedule & Move to Interview'}</button>
               </div>
             </form>
           </div>

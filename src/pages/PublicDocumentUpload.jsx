@@ -194,8 +194,8 @@ const PublicDocumentUpload = () => {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
         <div className="flex flex-col items-center justify-center space-y-3">
-          <span className="w-12 h-12 rounded-full border-4 border-indigo-650 border-t-transparent animate-spin" />
-          <span className="text-gray-550 font-semibold text-sm">Loading details...</span>
+          <span className="w-12 h-12 rounded-full border-4 border-indigo-700 border-t-transparent animate-spin" />
+          <span className="text-gray-500 font-semibold text-sm">Loading details...</span>
         </div>
       </div>
     );
@@ -205,7 +205,7 @@ const PublicDocumentUpload = () => {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
         <div className="bg-white rounded-2xl p-8 max-w-md w-full shadow-lg border border-gray-100 text-center space-y-4">
-          <div className="mx-auto w-12 h-12 bg-red-50 text-red-650 rounded-full flex items-center justify-center">
+          <div className="mx-auto w-12 h-12 bg-red-50 text-red-700 rounded-full flex items-center justify-center">
             <AlertCircle size={24} />
           </div>
           <h2 className="text-lg font-bold text-gray-900">Link Inactive</h2>
@@ -231,7 +231,7 @@ const PublicDocumentUpload = () => {
               Thank you, <strong className="text-indigo-600">{application?.candidateName}</strong>. Your documents have been successfully uploaded and sent for verification.
             </p>
           </div>
-          <div className="bg-gray-50 p-4 rounded-xl text-left border border-gray-150 space-y-2">
+          <div className="bg-gray-50 p-4 rounded-xl text-left border border-gray-100 space-y-2">
             <div className="text-xs font-bold uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
               <ShieldCheck size={14} className="text-emerald-600" /> Next Stage
             </div>
@@ -265,7 +265,7 @@ const PublicDocumentUpload = () => {
             <p className="text-indigo-200 text-sm mt-1.5">Candidate: <strong className="text-white">{application?.candidateName}</strong></p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-indigo-800/60 text-xs text-indigo-150">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-indigo-800/60 text-xs text-indigo-100">
             <div className="flex items-center space-x-2">
               <Briefcase size={14} className="text-indigo-300 animate-pulse" />
               <span>Post Offered: <strong className="text-white">{application?.offeredDesignation || application?.applyingForPost}</strong></span>
@@ -278,7 +278,7 @@ const PublicDocumentUpload = () => {
         </div>
 
         {/* Upload Form */}
-        <div className="bg-white rounded-2xl shadow-lg border border-gray-150 p-6 sm:p-8">
+        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 sm:p-8">
           <div className="pb-5 border-b border-gray-100 mb-6">
             <h2 className="text-xl font-bold text-gray-900">Verification Checklist</h2>
             <p className="text-xs text-gray-500 mt-1">
@@ -291,7 +291,7 @@ const PublicDocumentUpload = () => {
             <div className="space-y-4">
               <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">Identity Details</h3>
               <div>
-                <label className="block text-xs font-bold text-gray-750 uppercase tracking-wider mb-1 flex items-center">
+                <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1 flex items-center">
                   <User size={12} className="mr-1.5" /> Aadhaar Number <span className="text-red-500 ml-0.5">*</span>
                 </label>
                 <input
@@ -304,7 +304,7 @@ const PublicDocumentUpload = () => {
                   value={formData.aadharNo}
                   onChange={handleAadharChange}
                   placeholder="Enter 12-digit Aadhaar Number"
-                  className="w-full border border-gray-250 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white placeholder-gray-400 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
             </div>
@@ -314,25 +314,25 @@ const PublicDocumentUpload = () => {
               <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">Core Attachments</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-gray-750 uppercase tracking-wider mb-1">Passport Photo * (JPG/PNG)</label>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Passport Photo * (JPG/PNG)</label>
                   <div className="relative border border-dashed border-gray-300 hover:border-indigo-500 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer transition-colors bg-white">
                     <input type="file" required accept=".jpg,.jpeg,.png" onChange={(e) => handleFileChange(e, 'candidatePhoto')} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                     <Upload size={20} className="text-gray-400 mb-1" />
                     <span className="text-xs font-bold text-gray-700">{formData.candidatePhoto ? formData.candidatePhoto.name : 'Choose image...'}</span>
                     <span className="text-[10px] text-gray-400 mt-1">Image format, max 10MB</span>
                   </div>
-                  {uploadProgress['candidatePhoto'] && <span className="text-[10px] font-bold text-indigo-650 mt-1 block">{uploadProgress['candidatePhoto']}</span>}
+                  {uploadProgress['candidatePhoto'] && <span className="text-[10px] font-bold text-indigo-700 mt-1 block">{uploadProgress['candidatePhoto']}</span>}
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-750 uppercase tracking-wider mb-1">Resume Upload * (PDF/DOCX)</label>
+                  <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">Resume Upload * (PDF/DOCX)</label>
                   <div className="relative border border-dashed border-gray-300 hover:border-indigo-500 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer transition-colors bg-white">
                     <input type="file" required accept=".pdf,.doc,.docx" onChange={(e) => handleFileChange(e, 'candidateResume')} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
                     <Upload size={20} className="text-gray-400 mb-1" />
                     <span className="text-xs font-bold text-gray-700">{formData.candidateResume ? formData.candidateResume.name : 'Choose file...'}</span>
                     <span className="text-[10px] text-gray-400 mt-1">PDF or Word, max 10MB</span>
                   </div>
-                  {uploadProgress['candidateResume'] && <span className="text-[10px] font-bold text-indigo-650 mt-1 block">{uploadProgress['candidateResume']}</span>}
+                  {uploadProgress['candidateResume'] && <span className="text-[10px] font-bold text-indigo-700 mt-1 block">{uploadProgress['candidateResume']}</span>}
                 </div>
               </div>
             </div>
@@ -342,7 +342,7 @@ const PublicDocumentUpload = () => {
               <div className="space-y-4 pt-4 border-t border-gray-100 animate-in fade-in slide-in-from-top-1 duration-300">
                 <div className="flex items-center gap-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">Experience Attachments</h3>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-850 border border-amber-200">Required for Experienced Post</span>
+                  <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Required for Experienced Post</span>
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -353,7 +353,7 @@ const PublicDocumentUpload = () => {
                       <Upload size={18} className="text-gray-400 mb-1" />
                       <span className="text-[11px] font-bold text-gray-700 text-center line-clamp-2">{formData.experienceLetter ? formData.experienceLetter.name : 'Choose file...'}</span>
                     </div>
-                    {uploadProgress['experienceLetter'] && <span className="text-[10px] font-bold text-indigo-650 mt-1 block">{uploadProgress['experienceLetter']}</span>}
+                    {uploadProgress['experienceLetter'] && <span className="text-[10px] font-bold text-indigo-700 mt-1 block">{uploadProgress['experienceLetter']}</span>}
                   </div>
 
                   <div>
@@ -363,7 +363,7 @@ const PublicDocumentUpload = () => {
                       <Upload size={18} className="text-gray-400 mb-1" />
                       <span className="text-[11px] font-bold text-gray-700 text-center line-clamp-2">{formData.salarySlip ? formData.salarySlip.name : 'Choose file...'}</span>
                     </div>
-                    {uploadProgress['salarySlip'] && <span className="text-[10px] font-bold text-indigo-650 mt-1 block">{uploadProgress['salarySlip']}</span>}
+                    {uploadProgress['salarySlip'] && <span className="text-[10px] font-bold text-indigo-700 mt-1 block">{uploadProgress['salarySlip']}</span>}
                   </div>
 
                   <div>
@@ -373,7 +373,7 @@ const PublicDocumentUpload = () => {
                       <Upload size={18} className="text-gray-400 mb-1" />
                       <span className="text-[11px] font-bold text-gray-700 text-center line-clamp-2">{formData.relievingLetter ? formData.relievingLetter.name : 'Choose file...'}</span>
                     </div>
-                    {uploadProgress['relievingLetter'] && <span className="text-[10px] font-bold text-indigo-650 mt-1 block">{uploadProgress['relievingLetter']}</span>}
+                    {uploadProgress['relievingLetter'] && <span className="text-[10px] font-bold text-indigo-700 mt-1 block">{uploadProgress['relievingLetter']}</span>}
                   </div>
 
                   <div>
@@ -383,7 +383,7 @@ const PublicDocumentUpload = () => {
                       <Upload size={18} className="text-gray-400 mb-1" />
                       <span className="text-[11px] font-bold text-gray-700 text-center line-clamp-2">{formData.bankStatement ? formData.bankStatement.name : 'Choose file...'}</span>
                     </div>
-                    {uploadProgress['bankStatement'] && <span className="text-[10px] font-bold text-indigo-650 mt-1 block">{uploadProgress['bankStatement']}</span>}
+                    {uploadProgress['bankStatement'] && <span className="text-[10px] font-bold text-indigo-700 mt-1 block">{uploadProgress['bankStatement']}</span>}
                   </div>
                 </div>
               </div>

@@ -197,7 +197,7 @@ const AttendanceLogs = () => {
             <h2 className="text-lg font-bold text-gray-900 mb-4">Console</h2>
             
             {/* Status Card */}
-            <div className="bg-gray-50 border border-gray-150 rounded-xl p-5 mb-6 text-center">
+            <div className="bg-gray-50 border border-gray-100 rounded-xl p-5 mb-6 text-center">
               <span className="text-xs uppercase font-bold tracking-wider text-gray-400">Current Status</span>
               
               <div className="mt-2 flex items-center justify-center gap-2">
@@ -296,7 +296,7 @@ const AttendanceLogs = () => {
               <p className="text-sm font-medium">No activity recorded for today yet.</p>
             </div>
           ) : (
-            <div className="relative pl-6 border-l border-gray-150 space-y-6">
+            <div className="relative pl-6 border-l border-gray-100 space-y-6">
               {todaySession.events.map((ev, index) => (
                 <div key={ev.id} className="relative">
                   {/* Timeline dot */}

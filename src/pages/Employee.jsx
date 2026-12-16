@@ -108,7 +108,7 @@ const statusBadge = (status) => {
 
 const Avatar = ({ name, src, size = 'md' }) => {
   const initials = (name || '?').split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
-  const colors = ['bg-violet-500', 'bg-blue-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-cyan-500', 'bg-indigo-500'];
+  const colors = ['bg-violet-500', 'bg-sky-600', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-cyan-600', 'bg-indigo-500'];
   const color = colors[(name || '').charCodeAt(0) % colors.length];
   const sz = size === 'lg' ? 'w-14 h-14 text-lg' : 'w-9 h-9 text-sm';
   
@@ -524,7 +524,7 @@ const DetailModal = ({ employee, onClose, onUpdated, onRefresh }) => {
           </div>
 
           {/* Uploaded Documents */}
-          <div className="mt-6 pt-6 border-t border-gray-150">
+          <div className="mt-6 pt-6 border-t border-gray-100">
             <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Employee Documents</h4>
             <div className="grid grid-cols-1 gap-2">
               {[
@@ -555,7 +555,7 @@ const DetailModal = ({ employee, onClose, onUpdated, onRefresh }) => {
           </div>
 
           {/* Canteen QR Code for HR access (signed, drawn locally) */}
-          <div className="mt-6 pt-6 border-t border-gray-150 flex flex-col items-center">
+          <div className="mt-6 pt-6 border-t border-gray-100 flex flex-col items-center">
             <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Employee Canteen QR Code</h4>
             <CanteenQrCard employeeCode={employee.employeeCode} subtitle={employee.applyingForPost || 'Employee'} />
           </div>
