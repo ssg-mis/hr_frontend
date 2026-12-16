@@ -38,13 +38,6 @@ const formatPunch = (punch, workDate) => {
   return workDate && d !== istDate(workDate) ? `${time} (+1)` : time;
 };
 
-// Employee's shift timing on the OT day ("HH:MM" from the shift master, night shifts included)
-const to12h = (hhmm) => {
-  const m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || ""));
-  if (!m) return null;
-  const h = +m[1];
-  return `${String(h % 12 || 12).padStart(2, "0")}:${m[2]} ${h >= 12 ? "pm" : "am"}`;
-};
 // Total minutes worked on the OT day (sum of all paired attendance sessions) → "7h 54m"
 const formatWorked = (mins) => {
   const n = Number(mins);
@@ -627,7 +620,7 @@ const OvertimeManagement = () => {
                   <th className="py-3 px-4">Work Date</th>
                   <th className="py-3 px-4 text-center">Punch In</th>
                   <th className="py-3 px-4 text-center">Punch Out</th>
-                  <th className="py-3 px-4 text-center">Shift / Total Working Hours</th>
+                  <th className="py-3 px-4 text-center">Total Working Hours</th>
                   <th className="py-3 px-4 text-center">Time Slot</th>
                   <th className="py-3 px-4 text-center">Hours</th>
                   <th className="py-3 px-4">Reason / Work</th>
@@ -737,6 +730,13 @@ const OvertimeManagement = () => {
                       </td>
                       <td className="py-3 px-4 text-gray-700 whitespace-nowrap font-medium">
                         {workDateFormatted}
+                        {req.isWeeklyOff && (
+                          <div className="mt-1">
+                            <span className="inline-block px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-100 text-purple-700 border border-purple-200" title={`Employee's weekly off (${req.weeklyOffDay}) — came and worked on this day`}>
+                              WEEKLY OFF
+                            </span>
+                          </div>
+                        )}
                       </td>
                       <td className="py-3 px-4 text-center font-mono text-emerald-700 whitespace-nowrap">
                         {punchInText || <span className="text-gray-300">—</span>}
@@ -744,18 +744,19 @@ const OvertimeManagement = () => {
                       <td className="py-3 px-4 text-center font-mono text-rose-700 whitespace-nowrap">
                         {punchOutText || <span className="text-gray-300">—</span>}
                       </td>
-                      <td className="py-3 px-4 text-center whitespace-nowrap" title="Employee's shift and total hours worked (from attendance) on this day">
-                        {req.shiftStart && req.shiftEnd && (
-                          <>
-                            <div className="text-[11px] font-bold uppercase text-indigo-700">{req.shiftName ? `${req.shiftName} shift` : "Shift"}</div>
-                            <div className="font-mono text-gray-800">{to12h(req.shiftStart)} – {to12h(req.shiftEnd)}</div>
-                          </>
-                        )}
-                        {formatWorked(req.workedMinutes) ? (
-                          <div className="text-[11px] font-semibold text-emerald-700">Worked: {formatWorked(req.workedMinutes)}</div>
-                        ) : (
-                          <div className="text-[10px] text-gray-400">Worked: —</div>
-                        )}
+                      <td className="py-3 px-4 text-center whitespace-nowrap" title="Worked time from attendance + approved/requested OT hours">
+                        {(() => {
+                          const worked = Number(req.workedMinutes) > 0 ? Number(req.workedMinutes) : 0;
+                          const otMins = Math.round(Number(req.hours || 0) * 60);
+                          return (
+                            <>
+                              <div className="font-mono font-bold text-gray-900">{formatWorked(worked + otMins) || "—"}</div>
+                              <div className="text-[10px] text-gray-500">
+                                Worked {formatWorked(worked) || "—"} + OT {formatWorked(otMins) || "0h 00m"}
+                              </div>
+                            </>
+                          );
+                        })()}
                       </td>
                       <td className="py-3 px-4 text-center font-mono text-gray-600 whitespace-nowrap">
                         {startFormatted} – {endFormatted}
