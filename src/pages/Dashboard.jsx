@@ -388,7 +388,8 @@ const Dashboard = () => {
       {!branchId && companyCards.length > 1 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
           {companyCards.map((c) => {
-            const cost = companyRows.find((r) => r.name === c.name)?.salaryCost;
+            const cRow = companyRows.find((r) => r.name === c.name);
+            const cost = cRow?.salaryCost;
             return (
               <button key={c.id} type="button" onClick={() => setBranchId(String(c.id))}
                 className="text-left bg-white rounded-2xl border border-gray-200 p-4 hover:border-indigo-300 hover:shadow-md transition group">
@@ -403,6 +404,18 @@ const Dashboard = () => {
                 </div>
                 <div className="mt-2"><Meter value={c.presentToday} max={c.activeEmployees} /></div>
                 <div className="mt-1 text-[11px] text-gray-500">{pct(c.presentToday, c.activeEmployees)}% attendance today</div>
+                {cRow && (
+                  <div className="mt-2 pt-2 border-t border-gray-100 grid grid-cols-2 gap-2">
+                    <div>
+                      <div className="text-sm font-bold text-indigo-700 tabular-nums">{inr(cRow.monthEarned, true)}</div>
+                      <div className="text-[10px] font-semibold uppercase text-gray-400">{periodLabel(cRow.month)} salary till date</div>
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-gray-700 tabular-nums">{cRow.lastPayroll ? inr(cRow.lastPayroll.net, true) : '—'}</div>
+                      <div className="text-[10px] font-semibold uppercase text-gray-400">{cRow.lastPayroll ? `${periodLabel(cRow.lastPayroll.period)} paid (net)` : 'No payroll yet'}</div>
+                    </div>
+                  </div>
+                )}
               </button>
             );
           })}
@@ -415,7 +428,7 @@ const Dashboard = () => {
         <Kpi onClick={() => setDrill({ kind: 'present' })} icon={UserCheck} tone="emerald" label={`Present ${dayWord}`} value={kpi.presentToday} sub={`${pct(kpi.presentToday, active)}% of staff · ${custom ? 'period' : '30-day'} avg ${avgAttendance}`} />
         <Kpi onClick={() => setDrill({ kind: 'onLeave' })} icon={CalendarDays} tone="amber" label={`On leave ${dayWord}`} value={kpi.onLeaveToday} sub={`${month.leaveDays} leave days ${inRange}`} />
         <Kpi onClick={() => setDrill({ kind: 'notPunched' })} icon={UserX} tone="rose" label="Not punched" value={notPunched} sub={`No punch, no leave ${dayWord}`} />
-        <Kpi onClick={() => setDrill({ kind: 'salary' })} icon={IndianRupee} tone="sky" label="Salary bill / mo" value={inr(kpi.monthlySalaryCost, true)} sub={`Basic ${inr(kpi.monthlyBasicCost, true)} · avg ${inr(active ? num(kpi.monthlySalaryCost) / active : 0, true)}`} />
+        <Kpi onClick={() => setDrill({ kind: 'salary' })} icon={IndianRupee} tone="sky" label="Salary bill / mo" value={inr(kpi.monthlySalaryCost, true)} sub={`${companyRows[0]?.month ? `${periodLabel(companyRows[0].month)} till date ${inr(companyRows.reduce((t, r) => t + num(r.monthEarned), 0), true)} (est.)` : `Basic ${inr(kpi.monthlyBasicCost, true)}`} · avg ${inr(active ? num(kpi.monthlySalaryCost) / active : 0, true)}`} />
         <Kpi onClick={() => setDrill({ kind: 'overtime' })} icon={Timer} tone="violet" label={`OT ${rangeLbl}`} value={`${num(month.otHours).toLocaleString('en-IN')} h`} sub={`${month.otEmployees} employees approved`} />
         <Kpi onClick={() => setDrill({ kind: 'pending' })} icon={ClipboardList} tone="amber" label="Pending approvals" value={pendingTotal} sub={`Leave ${pending.leaves} · OT ${pending.overtime} · Resign ${pending.resignations}`} />
         <Kpi onClick={() => setDrill({ kind: 'loans' })} icon={Landmark} tone="slate" label="Loans outstanding" value={inr(month.loanOutstanding, true)} sub={`${month.activeLoans} active · EMI ${inr(month.monthlyEmiRecovery, true)}/mo`} />
