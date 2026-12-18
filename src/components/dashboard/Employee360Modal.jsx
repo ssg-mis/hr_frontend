@@ -5,8 +5,13 @@ import {
 import {
   X, Loader2, AlertTriangle, User, IndianRupee, CalendarCheck, CalendarDays, Timer, Wallet,
   FileText, TrendingUp, TrendingDown, Phone, Mail, Building2, Briefcase, Clock, Landmark, Utensils,
+  Eye, Download, ShieldCheck,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { api } from '../../lib/api';
+import useAuthStore from '../../store/authStore';
+import PayslipPreviewModal from '../PayslipPreviewModal';
+import { generatePayslipPDF, parsePayslipNumbers } from '../../lib/generatePayslipPDF';
 import { fmtDate } from '../../lib/dateFormat';
 import { inr, num, SERIES, ChartTip } from './dashboardUtils';
 
@@ -30,6 +35,26 @@ const hm = (mins) => {
   const n = Math.round(num(mins));
   return n ? `${Math.floor(n / 60)}h ${String(n % 60).padStart(2, '0')}m` : '—';
 };
+
+/** Current month on the IST calendar, "YYYY-MM" */
+const istMonth = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 7);
+const monthsBack = (fromYm, count) => {
+  const out = [];
+  let [y, m] = fromYm.split('-').map(Number);
+  for (let i = 0; i < count; i += 1) {
+    out.push(`${y}-${String(m).padStart(2, '0')}`);
+    m -= 1; if (m === 0) { m = 12; y -= 1; }
+  }
+  return out;
+};
+const dayKind = (d, weeklyOff) => (d.checkIn ? 'present' : d.onLeave ? 'leave' : d.weekday.toUpperCase() === weeklyOff ? 'off' : 'absent');
+const KIND_STYLE = {
+  present: 'bg-indigo-600 text-white border-indigo-600',
+  leave: 'bg-amber-300 text-amber-900 border-amber-300',
+  off: 'bg-gray-100 text-gray-500 border-gray-200',
+  absent: 'bg-rose-50 text-rose-700 border-rose-200',
+};
+const KIND_LABEL = { present: 'Present', leave: 'Leave', off: 'Weekly off', absent: 'No punch' };
 
 const STATUS_STYLE = {
   Active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -120,6 +145,12 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [tab, setTab] = useState('overview');
+  const canPayslip = useAuthStore((st) => st.isAdmin || st.isHR);
+  const [payslip, setPayslip] = useState(null);
+  const [payslipBusy, setPayslipBusy] = useState('');
+  // Attendance tab: chosen month and its day-wise data
+  const [attMonth, setAttMonth] = useState(() => (to ? to.slice(0, 7) : istMonth()));
+  const [att, setAtt] = useState({ month: '', data: null, error: null });
   // Strip covers at most 31 days ending at the chosen To date (same as the backend)
   const stripTitle = (() => {
     if (!(from && to)) return 'Last 31 days';
@@ -138,6 +169,46 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
       .catch((e) => alive && setError(e.message || 'Failed to load employee'));
     return () => { alive = false; };
   }, [employeeId, from, to]);
+
+  useEffect(() => {
+    if (!employeeId || tab !== 'attendance' || !attMonth) return undefined;
+    let alive = true;
+    setAtt({ month: attMonth, data: null, error: null });
+    api.get(`/dashboard/employee/${employeeId}/attendance?month=${attMonth}`)
+      .then((r) => alive && setAtt({ month: attMonth, data: r.data, error: null }))
+      .catch((err) => alive && setAtt({ month: attMonth, data: null, error: err.message || 'Failed to load attendance' }));
+    return () => { alive = false; };
+  }, [employeeId, tab, attMonth]);
+
+  /** Payslip of one payroll month (HR / Admin): action 'view' opens the preview, 'download' saves the PDF */
+  const openPayslip = async (period, action = 'view') => {
+    if (!e?.code) return;
+    setPayslipBusy(`${period}-${action}`);
+    try {
+      const r = await api.get(`/salaries/payslip?employeeCode=${encodeURIComponent(e.code)}&period=${period}&type=Monthly`);
+      const slip = (r.data || [])[0];
+      if (!slip) { toast.error(`No saved payslip for ${periodLabel(period)}`); return; }
+      const parsed = parsePayslipNumbers(slip);
+      if (action === 'download') { generatePayslipPDF(parsed, { action: 'download' }); toast.success('Payslip downloaded'); }
+      else setPayslip(parsed);
+    } catch (err) {
+      toast.error(err.message || 'Failed to load payslip');
+    } finally {
+      setPayslipBusy('');
+    }
+  };
+  const PayslipButtons = ({ period, compact }) => (canPayslip ? (
+    <span className="inline-flex items-center gap-1">
+      <button type="button" onClick={() => openPayslip(period, 'view')} disabled={!!payslipBusy}
+        className={`inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 font-semibold hover:bg-indigo-100 disabled:opacity-50 ${compact ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'}`}>
+        {payslipBusy === `${period}-view` ? <Loader2 size={12} className="animate-spin" /> : <Eye size={12} />} {compact ? 'View' : 'View payslip'}
+      </button>
+      <button type="button" onClick={() => openPayslip(period, 'download')} disabled={!!payslipBusy} title="Download PDF"
+        className={`inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white text-gray-700 font-semibold hover:bg-gray-50 disabled:opacity-50 ${compact ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-xs'}`}>
+        {payslipBusy === `${period}-download` ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />} {compact ? 'PDF' : 'Download'}
+      </button>
+    </span>
+  ) : null);
 
   useEffect(() => {
     if (isPage || !onClose) return undefined;
@@ -179,10 +250,104 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
       kind: d.checkIn ? 'present' : d.onLeave ? 'leave' : d.weekday.toUpperCase() === weeklyOff ? 'off' : 'absent',
     }));
     const stripCount = strip.reduce((a, d) => ({ ...a, [d.kind]: (a[d.kind] || 0) + 1 }), {});
-    return { changes, current, growth, balance, leaveTaken, otHours, totalPaid, salaryLine, attLine, thisMonth, otThisMonth, lastPay, tenure, strip, stripCount };
+    const cm = data.currentMonth;
+    const statRows = (data.payroll || []).filter((p) => /^\d{4}-\d{2}$/.test(p.period) && !p.period.startsWith('2000'));
+    const loanTotal = (data.loans || []).reduce((t, l) => t + num(l.loanAmount), 0);
+    const loanOutstanding = (data.loans || []).reduce((t, l) => t + Math.max(0, num(l.loanAmount) - num(l.amountPaid || num(l.emiAmount) * num(l.paidEmis))), 0);
+    const canteenTotal = (data.canteen || []).reduce((t, c) => t + num(c.employeeShare), 0);
+    return { changes, current, growth, balance, leaveTaken, otHours, totalPaid, salaryLine, attLine, thisMonth, otThisMonth, lastPay, tenure, strip, stripCount,
+      cm, statRows, loanTotal, loanOutstanding, canteenTotal };
   }, [data, e]);
 
   if (!employeeId) return null;
+
+  const weeklyOffCode = (e?.weeklyOff || 'SUN').slice(0, 3).toUpperCase();
+  const joinYm = e?.joiningDate ? String(e.joiningDate).slice(0, 7) : '';
+  const monthOptions = monthsBack(istMonth(), 24).filter((m) => !joinYm || m >= joinYm);
+  if (attMonth && !monthOptions.includes(attMonth)) monthOptions.unshift(attMonth);
+  const attPayroll = (data?.payroll || []).find((p) => p.period === attMonth);
+
+  const AttendanceMonthPicker = () => (
+    <div className="bg-white border border-gray-200 rounded-xl p-3 flex flex-wrap items-center gap-3">
+      <label className="flex items-center gap-2 text-sm font-semibold text-gray-700">
+        <CalendarDays size={16} className="text-indigo-600" /> Month
+        <select value={attMonth} onChange={(ev) => setAttMonth(ev.target.value)}
+          className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm font-semibold text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          {monthOptions.map((m) => <option key={m} value={m}>{periodLabel(m)}</option>)}
+        </select>
+      </label>
+      <div className="ml-auto flex flex-wrap items-center gap-2 text-xs text-gray-500">
+        {attPayroll ? (
+          <>
+            <span>Salary {periodLabel(attMonth)}: <b className="text-gray-800">{inr(attPayroll.net)}</b> net</span>
+            <PayslipButtons period={attMonth} />
+          </>
+        ) : data?.currentMonth?.period === attMonth ? (
+          <span>Salary till date (est.): <b className="text-gray-800">{inr(data.currentMonth.earned)}</b> · payroll not run yet</span>
+        ) : <span>No payroll for {periodLabel(attMonth)}</span>}
+      </div>
+    </div>
+  );
+
+  const AttendanceMonth = () => {
+    if (att.error) return <div className="text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-4">{att.error}</div>;
+    if (!att.data || att.month !== attMonth) return <div className="flex items-center justify-center py-10 text-gray-500 gap-2"><Loader2 className="animate-spin" size={18} /> Loading {periodLabel(attMonth)}…</div>;
+    const { summary, days } = att.data;
+    const list = days.map((d) => ({ ...d, kind: dayKind(d, weeklyOffCode) }));
+    const count = list.reduce((a, d) => ({ ...a, [d.kind]: (a[d.kind] || 0) + 1 }), {});
+    const workedMin = list.reduce((t, d) => t + num(d.workingMinutes), 0);
+    const [y, m] = attMonth.split('-').map(Number);
+    const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7; // Monday-first calendar
+    return (
+      <>
+        <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3">
+          <Mini label="Present" value={summary ? num(summary.presentDays) : count.present || 0} />
+          <Mini label="Half days" value={summary ? num(summary.halfDays) : '—'} />
+          <Mini label="Absent" value={summary ? num(summary.absentDays) : count.absent || 0} />
+          <Mini label="Leave" value={summary ? num(summary.leaveDays) : count.leave || 0} />
+          <Mini label="Week off" value={summary ? num(summary.weekoffDays) : count.off || 0} />
+          <Mini label="Work hours" value={summary ? num(summary.workingHours) : (workedMin / 60).toFixed(1)} />
+          <Mini label="Late / early" value={summary ? `${num(summary.lateCount)} / ${num(summary.earlyLeaveCount)}` : '—'} />
+          <Mini label="Payable days" value={summary?.payableDays ?? '—'} />
+        </div>
+        <Section title={`Calendar — ${periodLabel(attMonth)}`} icon={CalendarCheck}
+          right={<span className="text-xs text-gray-500">Present {count.present || 0} · Leave {count.leave || 0} · Week off {count.off || 0} · No punch {count.absent || 0}</span>}>
+          {list.length ? (
+            <>
+              <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold text-gray-400 mb-1.5">
+                {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => <div key={w}>{w}</div>)}
+              </div>
+              <div className="grid grid-cols-7 gap-1.5">
+                {Array.from({ length: lead }).map((_, i) => <div key={`b${i}`} />)}
+                {list.map((d) => (
+                  <div key={d.date} title={`${fmtDate(d.date)} ${d.weekday} · ${KIND_LABEL[d.kind]}${d.leaveCode ? ` (${d.leaveCode})` : ''}`}
+                    className={`rounded-lg border px-1.5 py-1 min-h-[54px] ${KIND_STYLE[d.kind]}`}>
+                    <div className="text-xs font-bold">{Number(d.date.slice(8, 10))}</div>
+                    {d.kind === 'present' ? (
+                      <div className="text-[10px] leading-tight opacity-90 tabular-nums">{clock(d.checkIn)}<br />{d.checkOut ? clock(d.checkOut) : '—'}</div>
+                    ) : <div className="text-[10px] leading-tight">{d.kind === 'leave' ? d.leaveCode || 'Leave' : d.kind === 'off' ? 'Off' : 'No punch'}</div>}
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : <Empty text={`No days yet in ${periodLabel(attMonth)}`} />}
+        </Section>
+        <Section title={`Day-wise punches — ${periodLabel(attMonth)}`} icon={Clock}>
+          <Table rows={[...list].reverse()} empty="No days" cols={[
+            { key: 'date', label: 'Date', render: (r) => `${fmtDate(r.date)} ${r.weekday}` },
+            { key: 'checkIn', label: 'In', render: (r) => clock(r.checkIn) },
+            { key: 'checkOut', label: 'Out', render: (r) => clock(r.checkOut) },
+            { key: 'workingMinutes', label: 'Worked', right: true, render: (r) => hm(r.workingMinutes) },
+            { key: 'shiftTag', label: 'Shift', render: (r) => r.shiftTag || '—' },
+            { key: 'kind', label: 'Status', render: (r) => (r.kind === 'present' ? <Badge>Present</Badge>
+              : r.kind === 'leave' ? <Badge>{`On leave${r.leaveCode ? ` · ${r.leaveCode}` : ''}`}</Badge>
+                : r.kind === 'off' ? <span className="text-xs text-gray-500 font-semibold">Weekly off</span>
+                  : <span className="text-xs text-rose-600 font-semibold">No punch</span>) },
+          ]} />
+        </Section>
+      </>
+    );
+  };
 
   const content = (
     <>
@@ -208,6 +373,12 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
                   <span className="text-xs font-mono bg-white/15 px-2 py-0.5 rounded">#{e.code}</span>
                   <Badge>{e.status}</Badge>
                 </div>
+                {canPayslip && derived?.lastPay && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-indigo-100">
+                    <span>Latest payslip · {periodLabel(derived.lastPay.period)}</span>
+                    <PayslipButtons period={derived.lastPay.period} compact />
+                  </div>
+                )}
                 <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-indigo-100">
                   <span className="flex items-center gap-1"><Briefcase size={14} />{e.designation || '—'} · {e.department || '—'}</span>
                   <span className="flex items-center gap-1"><Building2 size={14} />{e.company || '—'}</span>
@@ -260,7 +431,15 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
                 <Mini label="This month present" value={derived.thisMonth ? `${num(derived.thisMonth.presentDays)} days` : '—'}
                   sub={derived.thisMonth ? `Absent ${num(derived.thisMonth.absentDays)} · Late ${num(derived.thisMonth.lateCount)}` : 'No summary yet'} />
                 <Mini label="OT this month" value={`${derived.otThisMonth.toFixed(1)} h`} sub={e.overtimeEnabled ? 'Overtime allowed' : 'Overtime not enabled'} />
-                <Mini label="Last net pay" value={derived.lastPay ? inr(derived.lastPay.net) : '—'} sub={derived.lastPay ? periodLabel(derived.lastPay.period) : 'No payroll yet'} />
+                {derived.cm ? (
+                  <Mini label={`${periodLabel(derived.cm.period)} salary${derived.cm.estimated ? ' (till date)' : ''}`}
+                    value={inr(derived.cm.estimated ? derived.cm.earned : derived.cm.payroll.net)}
+                    sub={derived.cm.estimated
+                      ? `Est. · ${num(derived.cm.payableDays)} payable days of ${derived.cm.daysInMonth}${derived.lastPay ? ` · ${periodLabel(derived.lastPay.period)} paid ${inr(derived.lastPay.net)}` : ''}`
+                      : `Net paid · gross ${inr(derived.cm.payroll.gross)}`} />
+                ) : (
+                  <Mini label="Last net pay" value={derived.lastPay ? inr(derived.lastPay.net) : '—'} sub={derived.lastPay ? periodLabel(derived.lastPay.period) : 'No payroll yet'} />
+                )}
               </div>
               <Section title={stripTitle} icon={CalendarCheck}
                 right={<span className="text-xs text-gray-500">Present {derived.stripCount.present || 0} · Leave {derived.stripCount.leave || 0} · Week off {derived.stripCount.off || 0} · No punch {derived.stripCount.absent || 0}</span>}>
@@ -367,6 +546,44 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
                 <Mini label="Allowance" value={inr(e.allowanceSalary)} />
                 <Mini label="Total paid (payroll)" value={inr(derived.totalPaid)} sub={`${(data.payroll || []).length} months`} />
               </div>
+              {data.statutory && (
+                <Section title="PF & ESIC distribution — current salary (full month)" icon={ShieldCheck}
+                  right={<span className="text-xs text-gray-500">PF on basic (wage cap ₹25,000) · ESIC on gross up to ₹21,000</span>}>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="rounded-xl border border-gray-200 p-4">
+                      <div className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">Employee share (cut from salary)</div>
+                      <dl className="space-y-1.5 text-sm">
+                        <div className="flex justify-between"><dt className="text-gray-600">PF 12% of basic</dt><dd className="font-semibold tabular-nums">{data.statutory.pfApplies ? inr(data.statutory.employee.pf) : <span className="text-gray-400">Not applicable</span>}</dd></div>
+                        <div className="flex justify-between"><dt className="text-gray-600">ESIC 0.75% of gross</dt><dd className="font-semibold tabular-nums">{data.statutory.esicApplies ? inr(data.statutory.employee.esic) : <span className="text-gray-400">Not applicable</span>}</dd></div>
+                        <div className="flex justify-between border-t border-gray-100 pt-1.5"><dt className="font-semibold text-gray-800">Total deduction</dt><dd className="font-bold tabular-nums">{inr(data.statutory.employee.total)}</dd></div>
+                        <div className="flex justify-between"><dt className="text-gray-600">In-hand (before EMI / canteen)</dt><dd className="font-bold text-emerald-700 tabular-nums">{inr(data.statutory.inHand)}</dd></div>
+                      </dl>
+                    </div>
+                    <div className="rounded-xl border border-gray-200 p-4">
+                      <div className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">Company share (paid by employer)</div>
+                      <dl className="space-y-1.5 text-sm">
+                        <div className="flex justify-between"><dt className="text-gray-600">PF 12% (EPS 8.33% {inr(data.statutory.company.eps)} + EPF 3.67% {inr(data.statutory.company.epf)})</dt><dd className="font-semibold tabular-nums">{data.statutory.pfApplies ? inr(data.statutory.company.pf) : <span className="text-gray-400">Not applicable</span>}</dd></div>
+                        <div className="flex justify-between"><dt className="text-gray-600">ESIC 3.25% of gross</dt><dd className="font-semibold tabular-nums">{data.statutory.esicApplies ? inr(data.statutory.company.esic) : <span className="text-gray-400">Not applicable</span>}</dd></div>
+                        <div className="flex justify-between border-t border-gray-100 pt-1.5"><dt className="font-semibold text-gray-800">Total company contribution</dt><dd className="font-bold tabular-nums">{inr(data.statutory.company.total)}</dd></div>
+                        <div className="flex justify-between"><dt className="text-gray-600">Cost to company (gross + company share)</dt><dd className="font-bold text-indigo-700 tabular-nums">{inr(data.statutory.ctc)}</dd></div>
+                      </dl>
+                    </div>
+                  </div>
+                </Section>
+              )}
+              <Section title="PF & ESIC — month-wise (from payroll)" icon={ShieldCheck}
+                right={<span className="text-xs text-gray-500">Employee + company share of each payroll month</span>}>
+                <Table rows={derived.statRows} empty="No payroll yet" cols={[
+                  { key: 'period', label: 'Month', render: (r) => periodLabel(r.period) },
+                  { key: 'gross', label: 'Earned gross', right: true, render: (r) => inr(r.gross) },
+                  { key: 'pf', label: 'Emp. PF', right: true, render: (r) => inr(r.pf) },
+                  { key: 'esic', label: 'Emp. ESIC', right: true, render: (r) => inr(r.esic) },
+                  { key: 'companyPf', label: 'Co. PF', right: true, render: (r) => (num(r.companyPf) ? <span title={`EPS ${inr(r.companyEps)} + EPF ${inr(r.companyEpf)}`}>{inr(r.companyPf)}</span> : inr(0)) },
+                  { key: 'companyEps', label: 'EPS / EPF', right: true, render: (r) => (num(r.companyPf) ? <span className="text-gray-500">{inr(r.companyEps)} / {inr(r.companyEpf)}</span> : '—') },
+                  { key: 'companyEsic', label: 'Co. ESIC', right: true, render: (r) => inr(r.companyEsic) },
+                  { key: 'tot', label: 'Total PF + ESIC', right: true, render: (r) => <b>{inr(num(r.pf) + num(r.esic) + num(r.companyPf) + num(r.companyEsic))}</b> },
+                ]} />
+              </Section>
               {derived.salaryLine.length > 1 && (
                 <Section title="Salary over time" icon={TrendingUp}>
                   <div className="h-56">
@@ -410,6 +627,7 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
 
           {data && derived && tab === 'attendance' && (
             <>
+              <AttendanceMonthPicker />
               {derived.attLine.length > 0 && (
                 <Section title="Present days per month" icon={CalendarCheck}>
                   <div className="h-56">
@@ -427,7 +645,10 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
               )}
               <Section title="Monthly summary" icon={CalendarDays}>
                 <Table rows={data.attendanceMonthly} empty="No monthly attendance yet" cols={[
-                  { key: 'm', label: 'Month', render: (r) => `${MONTHS[r.month - 1]} ${r.year}` },
+                  { key: 'm', label: 'Month', render: (r) => {
+                    const ym = `${r.year}-${String(r.month).padStart(2, '0')}`;
+                    return <button type="button" onClick={() => setAttMonth(ym)} className={`font-semibold hover:underline ${ym === attMonth ? 'text-indigo-700' : 'text-gray-700'}`}>{MONTHS[r.month - 1]} {r.year}</button>;
+                  } },
                   { key: 'presentDays', label: 'Present', right: true },
                   { key: 'halfDays', label: 'Half', right: true },
                   { key: 'absentDays', label: 'Absent', right: true },
@@ -439,22 +660,7 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
                   { key: 'payableDays', label: 'Payable', right: true, render: (r) => <b>{r.payableDays ?? '—'}</b> },
                 ]} />
               </Section>
-              <Section title={`${stripTitle} — punches`} icon={Clock}>
-                <Table rows={data.recentAttendance} cols={[
-                  { key: 'date', label: 'Date', render: (r) => `${fmtDate(r.date)} ${r.weekday}` },
-                  { key: 'checkIn', label: 'In', render: (r) => clock(r.checkIn) },
-                  { key: 'checkOut', label: 'Out', render: (r) => clock(r.checkOut) },
-                  { key: 'workingMinutes', label: 'Worked', right: true, render: (r) => hm(r.workingMinutes) },
-                  { key: 'shiftTag', label: 'Shift', render: (r) => r.shiftTag || '—' },
-                  {
-                    key: 'status', label: 'Status', render: (r) =>
-                      r.checkIn ? <Badge>Present</Badge>
-                        : r.onLeave ? <Badge>On leave</Badge>
-                          : (e.weeklyOff || 'SUN').slice(0, 3).toUpperCase() === r.weekday.toUpperCase() ? <span className="text-xs text-violet-700 font-semibold">Weekly off</span>
-                            : <span className="text-xs text-rose-600 font-semibold">No punch</span>,
-                  },
-                ]} />
-              </Section>
+              <AttendanceMonth />
             </>
           )}
 
@@ -509,39 +715,34 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
                 { key: 'canteen', label: 'Canteen', right: true, render: (r) => inr(r.canteen) },
                 { key: 'net', label: 'Net pay', right: true, render: (r) => <b>{inr(r.net)}</b> },
                 { key: 'source', label: '', render: (r) => <span className="text-[11px] text-gray-400">{r.source === 'final' ? 'Final sheet' : 'Generated'}</span> },
+                ...(canPayslip ? [{ key: 'slip', label: 'Payslip', render: (r) => (/^\d{4}-\d{2}$/.test(r.period) && !r.period.startsWith('2000') ? <PayslipButtons period={r.period} compact /> : '—') }] : []),
               ]} />
             </Section>
           )}
 
           {data && derived && tab === 'finance' && (
             <>
-              <Section title="Loans / EMI" icon={Landmark}>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <Mini label="Loan amount" value={inr(derived.loanTotal)} sub={`${(data.loans || []).length} loan${(data.loans || []).length === 1 ? '' : 's'}`} />
+                <Mini label="Loan outstanding" value={inr(derived.loanOutstanding)} />
+                <Mini label="Canteen amount" value={inr(derived.canteenTotal)} sub={`Last ${(data.canteen || []).length} months`} />
+                <Mini label="Canteen this month" value={inr((data.canteen || []).find((c) => c.period === istMonth())?.employeeShare || 0)} sub={periodLabel(istMonth())} />
+              </div>
+              <Section title="Loans" icon={Landmark}>
                 <Table rows={data.loans} empty="No loans" cols={[
                   { key: 'createdAt', label: 'Taken on', render: (r) => fmtDate(r.createdAt) },
                   { key: 'loanType', label: 'Type' },
-                  { key: 'loanAmount', label: 'Amount', right: true, render: (r) => inr(r.loanAmount) },
-                  { key: 'emiAmount', label: 'EMI', right: true, render: (r) => inr(r.emiAmount) },
-                  { key: 'paidEmis', label: 'Paid', right: true, render: (r) => `${r.paidEmis ?? 0} / ${r.tenure ?? '—'}` },
-                  { key: 'out', label: 'Outstanding', right: true, render: (r) => inr(Math.max(0, num(r.loanAmount) - num(r.emiAmount) * num(r.paidEmis))) },
-                  { key: 'status', label: 'Status', render: (r) => <Badge>{r.status}</Badge> },
+                  { key: 'loanAmount', label: 'Loan amount', right: true, render: (r) => <b>{inr(r.loanAmount)}</b> },
+                  { key: 'emiAmount', label: 'EMI / month', right: true, render: (r) => inr(r.emiAmount) },
+                  { key: 'amountPaid', label: 'Paid', right: true, render: (r) => inr(num(r.amountPaid) || num(r.emiAmount) * num(r.paidEmis)) },
+                  { key: 'out', label: 'Outstanding', right: true, render: (r) => inr(Math.max(0, num(r.loanAmount) - (num(r.amountPaid) || num(r.emiAmount) * num(r.paidEmis)))) },
                 ]} />
               </Section>
-              <Section title="Salary advances" icon={Wallet}>
-                <Table rows={data.advances} empty="No advances" cols={[
-                  { key: 'createdAt', label: 'Date', render: (r) => fmtDate(r.createdAt) },
-                  { key: 'amount', label: 'Amount', right: true, render: (r) => inr(r.amount) },
-                  { key: 'totalRecovered', label: 'Recovered', right: true, render: (r) => inr(r.totalRecovered) },
-                  { key: 'monthlyDeduction', label: 'Per month', right: true, render: (r) => inr(r.monthlyDeduction) },
-                  { key: 'reason', label: 'Reason' },
-                  { key: 'status', label: 'Status', render: (r) => <Badge>{r.status}</Badge> },
-                ]} />
-              </Section>
-              <Section title="Canteen (monthly)" icon={Utensils}>
+              <Section title="Canteen amount (monthly)" icon={Utensils}>
                 <Table rows={data.canteen} empty="No canteen usage" cols={[
                   { key: 'period', label: 'Month', render: (r) => periodLabel(r.period) },
                   { key: 'meals', label: 'Meals', right: true },
-                  { key: 'employeeShare', label: 'Employee paid', right: true, render: (r) => inr(r.employeeShare) },
-                  { key: 'companyShare', label: 'Company paid', right: true, render: (r) => inr(r.companyShare) },
+                  { key: 'employeeShare', label: 'Canteen amount', right: true, render: (r) => <b>{inr(r.employeeShare)}</b> },
                 ]} />
               </Section>
             </>
@@ -565,14 +766,16 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
     </>
   );
 
+  const slipModal = payslip && <PayslipPreviewModal isOpen onClose={() => setPayslip(null)} payslipData={payslip} />;
   if (isPage) {
-    return <div className="relative bg-slate-50 rounded-2xl border border-gray-200 shadow-sm overflow-hidden">{content}</div>;
+    return <div className="relative bg-slate-50 rounded-2xl border border-gray-200 shadow-sm overflow-hidden">{content}{slipModal}</div>;
   }
   return (
     <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-slate-900/50 backdrop-blur-sm p-0 md:p-6" onClick={onClose}>
       <div className="relative w-full max-w-6xl bg-slate-50 md:rounded-2xl shadow-2xl flex flex-col overflow-hidden" onClick={(ev) => ev.stopPropagation()}>
         {content}
       </div>
+      {slipModal && <div onClick={(ev) => ev.stopPropagation()}>{slipModal}</div>}
     </div>
   );
 }
