@@ -373,13 +373,14 @@ const Dashboard = () => {
 
       {employeeId ? (
         <>
-          <div className="flex items-center justify-between">
-            <button type="button" onClick={() => setEmployeeId('')}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+          <div className="sticky top-2 z-30 flex items-center justify-between pointer-events-none">
+            <button type="button" onClick={() => setEmployeeId('')} title="Back (Esc)"
+              className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white/95 backdrop-blur text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50">
               <ChevronLeft size={16} /> Back to {selectedDept ? selectedDept.name : 'company'} dashboard
+              <kbd className="ml-1 px-1.5 py-0.5 rounded border border-gray-200 bg-gray-50 text-[10px] font-mono text-gray-500">Esc</kbd>
             </button>
           </div>
-          <Employee360View key={employeeId} employeeId={employeeId} variant="page" from={range.from} to={range.to} />
+          <Employee360View key={employeeId} employeeId={employeeId} variant="page" from={range.from} to={range.to} onClose={() => setEmployeeId('')} />
         </>
       ) : (
       <>

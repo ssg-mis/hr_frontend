@@ -10,6 +10,7 @@ import {
 import toast from 'react-hot-toast';
 import { api } from '../../lib/api';
 import useAuthStore from '../../store/authStore';
+import useEscapeKey from '../../lib/useEscapeKey';
 import PayslipPreviewModal from '../PayslipPreviewModal';
 import { generatePayslipPDF, parsePayslipNumbers } from '../../lib/generatePayslipPDF';
 import { fmtDate } from '../../lib/dateFormat';
@@ -210,12 +211,8 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
     </span>
   ) : null);
 
-  useEffect(() => {
-    if (isPage || !onClose) return undefined;
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, isPage]);
+  // Esc closes the popup / goes back from the employee dashboard (a payslip on top closes first)
+  useEscapeKey(onClose, !!onClose);
 
   const e = data?.employee;
   const derived = useMemo(() => {
@@ -354,7 +351,7 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
         {/* Header */}
         <div className={`relative bg-gradient-to-r from-slate-900 via-indigo-950 to-indigo-800 text-white ${isPage ? "px-6 py-7 md:px-8" : "px-6 py-5"}`}>
           {onClose && (
-            <button onClick={onClose} className="absolute top-4 right-4 p-2 rounded-lg hover:bg-white/10" aria-label={isPage ? 'Back to dashboard' : 'Close'}>
+            <button onClick={onClose} className="absolute top-4 right-4 p-2 rounded-lg hover:bg-white/10" aria-label={isPage ? 'Back to dashboard (Esc)' : 'Close (Esc)'} title={isPage ? 'Back to dashboard (Esc)' : 'Close (Esc)'}>
               <X size={20} />
             </button>
           )}

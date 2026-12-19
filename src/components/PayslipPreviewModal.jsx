@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, Download, Printer } from 'lucide-react';
 import { generatePayslipPDF } from '../lib/generatePayslipPDF';
+import useEscapeKey from '../lib/useEscapeKey';
 
 // Helper to format currency
 const formatCurrency = (amount) => {
@@ -54,6 +55,7 @@ const numberToIndianWords = (num) => {
 };
 
 const PayslipPreviewModal = ({ isOpen, onClose, payslipData }) => {
+  useEscapeKey(onClose, !!(isOpen && payslipData && onClose));
   if (!isOpen || !payslipData) return null;
 
   const handleDownload = () => {
@@ -96,8 +98,8 @@ const PayslipPreviewModal = ({ isOpen, onClose, payslipData }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl flex flex-col my-8 max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm overflow-y-auto" onClick={onClose}>
+      <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl flex flex-col my-8 max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
         {/* Header Options */}
         <div className="flex items-center justify-between p-6 border-b border-slate-100">
           <h2 className="text-xl font-semibold text-slate-800">Payslip Preview</h2>
@@ -118,6 +120,7 @@ const PayslipPreviewModal = ({ isOpen, onClose, payslipData }) => {
             </button>
             <button
               onClick={onClose}
+              aria-label="Close (Esc)" title="Close (Esc)"
               className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors ml-2"
             >
               <X className="w-5 h-5" />

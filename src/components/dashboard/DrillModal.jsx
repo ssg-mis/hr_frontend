@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, Loader2, AlertTriangle, Search, Download, ChevronsUpDown, ArrowUpRight } from 'lucide-react';
 import { api } from '../../lib/api';
+import useEscapeKey from '../../lib/useEscapeKey';
 import { fmtDate } from '../../lib/dateFormat';
 import { inr, num } from './dashboardUtils';
 
@@ -58,11 +59,7 @@ export default function DrillModal({ query, branchId, departmentId, from, to, on
     return () => { alive = false; };
   }, [query, branchId, departmentId, from, to]);
 
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEscapeKey(onClose);
 
   const cols = data?.columns || [];
   const list = useMemo(() => {
@@ -103,7 +100,7 @@ export default function DrillModal({ query, branchId, departmentId, from, to, on
               {data?.rows?.[0]?.employeeId ? ' · click a row for full employee history' : ''}
             </p>
           </div>
-          <button onClick={onClose} className="p-2 rounded-lg hover:bg-gray-100" aria-label="Close"><X size={20} /></button>
+          <button onClick={onClose} className="p-2 rounded-lg hover:bg-gray-100" aria-label="Close (Esc)" title="Close (Esc)"><X size={20} /></button>
         </div>
 
         {data && (
