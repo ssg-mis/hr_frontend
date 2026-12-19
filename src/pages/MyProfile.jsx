@@ -17,6 +17,7 @@ import {
 import toast from "react-hot-toast";
 import CanteenQrCard from "../components/CanteenQrCard";
 import EmployeeDocumentsPanel from "../components/EmployeeDocumentsPanel";
+import MyLeaveOtSummary from "../components/MyLeaveOtSummary";
 
 const MyProfile = () => {
   const [isEditing, setIsEditing] = useState(false);
@@ -180,6 +181,8 @@ const MyProfile = () => {
           )}
         </div>
       </div>
+
+      <MyLeaveOtSummary />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Profile Picture & Basic Info */}
