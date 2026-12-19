@@ -148,6 +148,17 @@ const Payroll = () => {
     return map;
   }, [esicDetailsList]);
 
+  // EMI to cut for a loan in `month`: never more than the balance left before that month
+  // (balance = loan − manual payments − EMI already cut in earlier saved payrolls; from /emis `recovery`).
+  const emiDueForMonth = (loan, month) => {
+    const emi = parseFloat(loan?.emiAmount) || 0;
+    const r = loan?.recovery;
+    if (!r || !month) return emi;
+    if (r.startPeriod && month < r.startPeriod) return 0;
+    const before = (Number(r.manualPaid) || 0) + (r.recoveries || []).filter(x => x.period < month).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+    return Math.max(0, Math.min(emi, (parseFloat(loan.loanAmount) || 0) - before));
+  };
+
   const activeEmiByEmployeeId = useMemo(() => {
     const map = new Map();
     for (const record of emisList) {
@@ -758,7 +769,15 @@ const Payroll = () => {
     const lwfDeduction = Math.round(parseFloat(run.lwfDeduction || 0));
     // ABSENT price/cut disabled: absent amount is always 0.00 and not added to total deductions
     const leaveAdjustment = 0;
-    const emiDeduction = Math.round(parseFloat(run.emiDeduction || 0));
+    // Draft runs: cap saved EMI to the loan balance left (stops re-cutting a fully recovered loan)
+    let emiDeduction = Math.round(parseFloat(run.emiDeduction || 0));
+    if (String(run.status || '').toLowerCase() === 'draft' && emiDeduction > 0) {
+      const runLoans = (activeEmiByEmployeeId.get(Number(run.employeeId)) || []).filter(e => e.status === "Active" && e.recovery);
+      if (runLoans.length > 0) {
+        const cap = Math.round(runLoans.reduce((sum, item) => sum + emiDueForMonth(item, payMonth), 0));
+        if (cap < emiDeduction) emiDeduction = cap;
+      }
+    }
     const otherDeductions = Math.round(parseFloat(run.otherDeductions || 0));
     const roundedCanteen = Math.round(parseFloat(finalCanteen || 0));
 
@@ -843,7 +862,7 @@ const Payroll = () => {
       // Find active EMIs
       const employeeEmis = activeEmiByEmployeeId.get(Number(emp.id)) || [];
       const activeEmis = employeeEmis.filter(e => e.status === "Active");
-      const monthlyEmi = activeEmis.reduce((sum, item) => sum + parseFloat(item.emiAmount), 0);
+      const monthlyEmi = activeEmis.reduce((sum, item) => sum + emiDueForMonth(item, payMonth), 0);
 
       // Calculate days in period
       const daysInPeriod = currentPeriodDays;
@@ -1305,7 +1324,7 @@ const Payroll = () => {
         if (activeMode === "Daily") {
           const employeeEmis = activeEmiByEmployeeId.get(Number(empId)) || [];
           const activeEmis = employeeEmis.filter(e => e.status === "Active");
-          const monthlyEmi = activeEmis.reduce((sum, item) => sum + parseFloat(item.emiAmount), 0);
+          const monthlyEmi = activeEmis.reduce((sum, item) => sum + emiDueForMonth(item, payMonth), 0);
           updatedRow.emiDeduction = Math.round((monthlyEmi / 30) * pDays);
         }
 
