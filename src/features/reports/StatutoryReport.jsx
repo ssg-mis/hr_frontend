@@ -9,15 +9,15 @@ const CONFIG = {
   pf: {
     path: 'pf',
     title: 'PF Report',
-    subtitle: 'Employee 12% (deducted) and employer 12% (EPS 8.33% + EPF 3.67%) on EPF wages = earned basic, capped at ₹15,000.',
+    subtitle: 'Employee 12% (deducted) and employer 12% on EPF wages = earned basic, capped at ₹15,000 (₹25,000 from Nov 2026). Employer EPS = 8.33% of wages up to ₹15,000 (max ₹1,250); the rest of the employer 12% is EPF.',
     idCols: [{ key: 'uanNo', label: 'UAN' }, { key: 'pfNo', label: 'PF No' }],
     wageKey: 'epfWages',
     wageLabel: 'EPF Wages',
     employeeKey: 'employeePf',
     employeeLabel: 'Employee 12%',
     employerCols: [
-      { key: 'employerEps', label: 'Employer EPS 8.33%' },
-      { key: 'employerEpf', label: 'Employer EPF 3.67%' },
+      { key: 'employerEps', label: 'Employer EPS 8.33% (max ₹1,250)' },
+      { key: 'employerEpf', label: 'Employer EPF (balance)' },
     ],
     employerKey: 'employerTotal',
   },
