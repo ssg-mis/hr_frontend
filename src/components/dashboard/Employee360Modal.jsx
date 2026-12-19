@@ -151,6 +151,8 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
   // Attendance tab: chosen month and its day-wise data
   const [attMonth, setAttMonth] = useState(() => (to ? to.slice(0, 7) : istMonth()));
   const [att, setAtt] = useState({ month: '', data: null, error: null });
+  // Salary tab: chosen payroll month ('' = latest)
+  const [salMonth, setSalMonth] = useState('');
   // Strip covers at most 31 days ending at the chosen To date (same as the backend)
   const stripTitle = (() => {
     if (!(from && to)) return 'Last 31 days';
@@ -266,6 +268,100 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
   const monthOptions = monthsBack(istMonth(), 24).filter((m) => !joinYm || m >= joinYm);
   if (attMonth && !monthOptions.includes(attMonth)) monthOptions.unshift(attMonth);
   const attPayroll = (data?.payroll || []).find((p) => p.period === attMonth);
+
+  // ── Salary tab: full salary detail of one month ──
+  const payrollMonths = (data?.payroll || []).filter((p) => /^\d{4}-\d{2}$/.test(p.period) && !p.period.startsWith('2000'));
+  const cmEst = data?.currentMonth && !data.currentMonth.payroll ? data.currentMonth : null;
+  const salOptions = [...(cmEst ? [cmEst.period] : []), ...payrollMonths.map((p) => p.period)];
+  const salSel = salMonth && salOptions.includes(salMonth) ? salMonth : (payrollMonths[0]?.period || cmEst?.period || '');
+  const salRow = payrollMonths.find((p) => p.period === salSel);
+
+  const Line = ({ label, value, sub: note, bold, tone }) => (
+    <div className="flex items-baseline justify-between gap-3 py-1">
+      <dt className={`text-sm ${bold ? 'font-semibold text-gray-800' : 'text-gray-600'}`}>{label}{note && <span className="block text-[11px] text-gray-400">{note}</span>}</dt>
+      <dd className={`text-sm tabular-nums ${bold ? 'font-bold' : 'font-semibold'} ${tone || 'text-gray-800'}`}>{value}</dd>
+    </div>
+  );
+  const dayVal = (v) => (v == null || v === '' ? '—' : num(v));
+
+  const SalaryMonthDetail = () => {
+    if (!salSel) return null;
+    const picker = (
+      <select value={salSel} onChange={(ev) => setSalMonth(ev.target.value)}
+        className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm font-semibold text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        {salOptions.map((m) => <option key={m} value={m}>{periodLabel(m)}{cmEst && m === cmEst.period ? ' (till date)' : ''}</option>)}
+      </select>
+    );
+    if (!salRow) {
+      return (
+        <Section title="Salary of the month" icon={Wallet} right={picker}>
+          <div className="grid sm:grid-cols-3 gap-3">
+            <Mini label={`${periodLabel(salSel)} — earned till date (est.)`} value={inr(cmEst.earned)} sub="Payroll not run yet" />
+            <Mini label="Payable days so far" value={`${num(cmEst.payableDays)} / ${cmEst.daysInMonth}`} sub={`Present ${num(cmEst.presentDays)} days`} />
+            <Mini label="Monthly salary" value={inr(derived.current)} sub={`Basic ${inr(e.basicSalary)} + Allow. ${inr(e.allowanceSalary)}`} />
+          </div>
+          <p className="text-xs text-gray-500 mt-3">Estimate = monthly salary × payable days ÷ days in month. OT, deductions and the exact net come when payroll is run.</p>
+        </Section>
+      );
+    }
+    const r = salRow;
+    const earnTotal = num(r.gross) + num(r.bonus);
+    const coTotal = num(r.companyPf) + num(r.companyEsic);
+    return (
+      <Section title={`Salary of ${periodLabel(r.period)}`} icon={Wallet}
+        right={<div className="flex flex-wrap items-center gap-2">{picker}<PayslipButtons period={r.period} compact /></div>}>
+        <div className="grid lg:grid-cols-3 gap-4">
+          <div className="rounded-xl border border-gray-200 p-4">
+            <div className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-1">Attendance</div>
+            <dl className="divide-y divide-gray-50">
+              <Line label="Days in month" value={dayVal(r.periodDays)} />
+              <Line label="Present days" value={dayVal(r.presentDays)} />
+              <Line label="Weekly off" value={dayVal(r.woDays)} />
+              <Line label="Paid leave" value={dayVal(r.paidLeaves)} />
+              <Line label="Unpaid leave / absent" value={dayVal(r.unpaidLeaves)} tone="text-rose-700" />
+              <Line label="Paid days" value={dayVal(r.daysWorked)} bold />
+              <Line label="OT hours" value={num(r.otHours) ? `${num(r.otHours)} h` : '—'} />
+            </dl>
+          </div>
+          <div className="rounded-xl border border-gray-200 p-4">
+            <div className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-1">Earnings</div>
+            <dl className="divide-y divide-gray-50">
+              <Line label="Basic" sub={r.basicRate != null ? `Rate ${inr(r.basicRate)}` : null} value={inr(r.basic)} />
+              <Line label="Allowance" sub={r.allowanceRate != null ? `Rate ${inr(r.allowanceRate)}` : null} value={inr(r.allowance)} />
+              {num(r.otAmount) > 0 && <Line label="Overtime" sub={`${num(r.otHours)} h`} value={inr(r.otAmount)} />}
+              {num(r.compensation) > 0 && <Line label="Compensation" value={inr(r.compensation)} />}
+              {num(r.leaveAdjustment) !== 0 && <Line label="Leave adjustment" value={inr(r.leaveAdjustment)} />}
+              <Line label="Gross earned" value={inr(r.gross)} bold />
+              {num(r.bonus) > 0 && <Line label="Bonus" value={inr(r.bonus)} tone="text-emerald-700" />}
+            </dl>
+          </div>
+          <div className="rounded-xl border border-gray-200 p-4">
+            <div className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-1">Deductions</div>
+            <dl className="divide-y divide-gray-50">
+              <Line label="PF (employee 12%)" value={inr(r.pf)} />
+              <Line label="ESIC (employee 0.75%)" value={inr(r.esic)} />
+              {num(r.lwf) > 0 && <Line label="LWF" value={inr(r.lwf)} />}
+              <Line label="EMI / loan" value={inr(r.emi)} />
+              <Line label="Canteen" value={inr(r.canteen)} />
+              {num(r.absentDeduction) > 0 && <Line label="Absent deduction" value={inr(r.absentDeduction)} />}
+              {num(r.otherDeductions) > 0 && <Line label="Other" value={inr(r.otherDeductions)} />}
+              <Line label="Total deductions" value={inr(r.deductions)} bold tone="text-rose-700" />
+            </dl>
+          </div>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+          <div className="rounded-xl bg-indigo-600 text-white px-4 py-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-indigo-100">Net pay</div>
+            <div className="text-2xl font-bold tabular-nums">{inr(r.net)}</div>
+            <div className="text-xs text-indigo-100">{r.paymentMode || '—'} · {r.source === 'final' ? 'Final sheet' : 'Generated'} · {r.status}</div>
+          </div>
+          <Mini label="Company PF" value={inr(r.companyPf)} sub={num(r.companyPf) ? `EPS ${inr(r.companyEps)} + EPF ${inr(r.companyEpf)}` : 'Not applicable'} />
+          <Mini label="Company ESIC" value={inr(r.companyEsic)} sub={num(r.companyEsic) ? '3.25% of gross' : 'Not applicable'} />
+          <Mini label="Cost to company" value={inr(earnTotal + coTotal)} sub={`Gross${num(r.bonus) ? ' + bonus' : ''} + company PF/ESIC`} />
+        </div>
+      </Section>
+    );
+  };
 
   const AttendanceMonthPicker = () => (
     <div className="bg-white border border-gray-200 rounded-xl p-3 flex flex-wrap items-center gap-3">
@@ -546,6 +642,7 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
                 <Mini label="Allowance" value={inr(e.allowanceSalary)} />
                 <Mini label="Total paid (payroll)" value={inr(derived.totalPaid)} sub={`${(data.payroll || []).length} months`} />
               </div>
+              <SalaryMonthDetail />
               {data.statutory && (
                 <Section title="PF & ESIC distribution — current salary (full month)" icon={ShieldCheck}
                   right={<span className="text-xs text-gray-500">PF on basic (wage cap ₹25,000) · EPS 8.33% on wages up to ₹15,000 (max ₹1,250), rest EPF · ESIC on gross up to ₹21,000</span>}>
