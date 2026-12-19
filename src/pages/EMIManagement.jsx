@@ -186,10 +186,14 @@ const EMIManagement = () => {
         }
     };
 
+    // Paid / balance including EMI cut in payroll (backend `recovery`; falls back to manual paidEmis)
+    const paidCountOf = (e) => (e?.recovery ? Number(e.recovery.paidInstallments || 0) : Number(e?.paidEmis || 0));
+    const fmtPeriod = (p) => { const [y, m] = String(p || '').split('-'); const d = new Date(Number(y), Number(m) - 1, 1); return isNaN(d) ? p : d.toLocaleString('en-IN', { month: 'short', year: 'numeric' }); };
+
     const stats = [
         { label: 'Total active Loans', value: `₹${emiData.filter(e => e.status === 'Active').reduce((sum, e) => sum + Number(e.loanAmount || 0), 0).toLocaleString()}`, icon: CreditCard, color: 'text-blue-600', bg: 'bg-blue-100' },
         { label: 'Monthly EMI Collection', value: `₹${emiData.filter(e => e.status === 'Active').reduce((sum, e) => sum + Number(e.emiAmount || 0), 0).toLocaleString()}`, icon: IndianRupee, color: 'text-green-600', bg: 'bg-green-100' },
-        { label: 'Pending EMIs', value: emiData.reduce((sum, e) => sum + (Number(e.tenure || 0) - Number(e.paidEmis || 0)), 0).toString(), icon: Calendar, color: 'text-amber-600', bg: 'bg-amber-100' },
+        { label: 'Pending EMIs', value: emiData.filter(e => ['Active', 'Paused'].includes(e.status)).reduce((sum, e) => sum + Math.max(0, Number(e.tenure || 0) - paidCountOf(e)), 0).toString(), icon: Calendar, color: 'text-amber-600', bg: 'bg-amber-100' },
         { label: 'Completed Loans', value: emiData.filter(e => e.status === 'Completed').length.toString(), icon: Eye, color: 'text-indigo-600', bg: 'bg-indigo-100' },
     ];
 
@@ -488,6 +492,14 @@ const EMIManagement = () => {
                                                 {item.loanType} <span className="text-xs text-gray-400 font-normal">@ {item.interestRate}%</span>
                                             </div>
                                             <div className="text-xs text-gray-500">Total: ₹{Number(item.loanAmount || 0).toLocaleString()}</div>
+                                            {item.recovery && (
+                                                <div className="text-xs text-gray-500">
+                                                    Paid: <span className="font-semibold text-emerald-700">₹{Number(item.recovery.recovered || 0).toLocaleString()}</span>
+                                                    {' · '}Balance: {item.recovery.fullyRecovered
+                                                        ? <span className="font-semibold text-emerald-700">Fully recovered</span>
+                                                        : <span className="font-semibold text-gray-800">₹{Number(item.recovery.outstanding || 0).toLocaleString()}</span>}
+                                                </div>
+                                            )}
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap">
                                             <div className="text-sm font-bold text-gray-900">₹{Number(item.emiAmount || 0).toLocaleString()}</div>
@@ -499,11 +511,14 @@ const EMIManagement = () => {
                                             <div className="w-full bg-gray-200 rounded-full h-2 mb-1 max-w-[100px]">
                                                 <div
                                                     className={`h-2 rounded-full ${item.status === 'Completed' ? 'bg-emerald-500' : 'bg-indigo-600'}`}
-                                                    style={{ width: `${item.status === 'Completed' ? 100 : (Number(item.paidEmis || 0) / Number(item.tenure || 1)) * 100}%` }}
+                                                    style={{ width: `${item.status === 'Completed' ? 100 : Math.min(100, (paidCountOf(item) / Number(item.tenure || 1)) * 100)}%` }}
                                                 ></div>
                                             </div>
                                             <div className="text-[10px] text-gray-500">
-                                                {item.status === 'Completed' ? `Completed (${item.tenure}/${item.tenure})` : `${item.paidEmis}/${item.tenure} EMIs Paid`}
+                                                {item.status === 'Completed' ? `Completed (${item.tenure}/${item.tenure})` : `${paidCountOf(item)}/${item.tenure} EMIs Paid`}
+                                                {item.recovery && Number(item.recovery.thisMonth) > 0 && (
+                                                    <span className="block text-indigo-600">This month payroll: ₹{Number(item.recovery.thisMonth).toLocaleString()}</span>
+                                                )}
                                             </div>
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap">
@@ -794,8 +809,31 @@ const EMIManagement = () => {
                             <div>
                                 <h3 className="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
                                     <Calendar size={16} className="text-indigo-600" />
-                                    Repayment Installment Logs ({selectedEmi?.paidEmis}/{selectedEmi?.tenure})
+                                    Repayment Installment Logs ({paidCountOf(selectedEmi)}/{selectedEmi?.tenure})
                                 </h3>
+                                {selectedEmi?.recovery && (
+                                    <div className="mb-3 border border-indigo-100 bg-indigo-50/40 rounded-lg p-3 text-xs">
+                                        <div className="grid grid-cols-3 gap-2 mb-2">
+                                            <div><span className="text-gray-500">Recovered</span><p className="font-bold text-emerald-700">₹{Number(selectedEmi.recovery.recovered || 0).toLocaleString()}</p></div>
+                                            <div><span className="text-gray-500">Balance</span><p className="font-bold text-gray-800">₹{Number(selectedEmi.recovery.outstanding || 0).toLocaleString()}</p></div>
+                                            <div><span className="text-gray-500">Next EMI</span><p className="font-bold text-gray-800">₹{Number(selectedEmi.recovery.nextEmi || 0).toLocaleString()}</p></div>
+                                        </div>
+                                        <p className="font-semibold text-gray-700 mb-1">Cut in payroll (salary)</p>
+                                        {(selectedEmi.recovery.recoveries || []).length === 0 ? (
+                                            <p className="text-gray-400">No EMI cut in payroll yet.</p>
+                                        ) : (
+                                            <div className="divide-y divide-indigo-100">
+                                                {selectedEmi.recovery.recoveries.map((r) => (
+                                                    <div key={r.period} className="flex justify-between py-1">
+                                                        <span className="text-gray-700">{fmtPeriod(r.period)}{r.period >= selectedEmi.recovery.asOf ? ' (current payroll, draft)' : ''}</span>
+                                                        <span className="font-bold text-emerald-600">+ ₹{Number(r.amount).toLocaleString()}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                        <p className="text-[10px] text-gray-400 mt-1">Recovered = finished months' payroll EMI + manual payments below. Current month counts once the month is over.</p>
+                                    </div>
+                                )}
                                 {selectedEmiPayments.length === 0 ? (
                                     <div className="text-center py-4 border border-dashed border-gray-200 rounded-lg text-gray-400 text-xs">
                                         No payments logged yet.
