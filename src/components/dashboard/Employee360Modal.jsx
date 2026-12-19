@@ -799,10 +799,17 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
           )}
 
           {data && derived && tab === 'payroll' && (
+            <>
+            <SalaryMonthDetail />
             <Section title="Payroll history (har mahine kitna diya)" icon={Wallet}
-              right={<span className="text-xs text-gray-500">Total net paid {inr(derived.totalPaid)}</span>}>
+              right={<span className="text-xs text-gray-500">Month pe click karke upar poori detail dekhein · Total net paid {inr(derived.totalPaid)}</span>}>
               <Table rows={data.payroll} empty="No payroll generated" cols={[
-                { key: 'period', label: 'Month', render: (r) => periodLabel(r.period) },
+                { key: 'period', label: 'Month', render: (r) => (salOptions.includes(r.period)
+                  ? <button type="button" onClick={() => setSalMonth(r.period)}
+                      className={`font-semibold hover:underline ${r.period === salSel ? 'text-indigo-700' : 'text-indigo-600'}`}>
+                      {periodLabel(r.period)}{r.period === salSel ? ' ●' : ''}
+                    </button>
+                  : periodLabel(r.period)) },
                 { key: 'daysWorked', label: 'Days', right: true, render: (r) => num(r.daysWorked) },
                 { key: 'gross', label: 'Gross', right: true, render: (r) => inr(r.gross) },
                 { key: 'otAmount', label: 'OT', right: true, render: (r) => (num(r.otAmount) ? `${inr(r.otAmount)} (${num(r.otHours)}h)` : '—') },
@@ -815,6 +822,7 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
                 ...(canPayslip ? [{ key: 'slip', label: 'Payslip', render: (r) => (/^\d{4}-\d{2}$/.test(r.period) && !r.period.startsWith('2000') ? <PayslipButtons period={r.period} compact /> : '—') }] : []),
               ]} />
             </Section>
+            </>
           )}
 
           {data && derived && tab === 'finance' && (
