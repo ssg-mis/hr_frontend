@@ -251,7 +251,7 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
     }));
     const stripCount = strip.reduce((a, d) => ({ ...a, [d.kind]: (a[d.kind] || 0) + 1 }), {});
     const cm = data.currentMonth;
-    const statRows = (data.payroll || []).filter((p) => /^\d{4}-\d{2}$/.test(p.period) && !p.period.startsWith('2000'));
+    const statRows = (data.payroll || []).filter((p) => /^\d{4}-\d{2}$/.test(p.period) && !p.period.startsWith('2000') && num(p.gross) + num(p.pf) + num(p.esic) > 0);
     const loanTotal = (data.loans || []).reduce((t, l) => t + num(l.loanAmount), 0);
     const loanOutstanding = (data.loans || []).reduce((t, l) => t + Math.max(0, num(l.loanAmount) - num(l.amountPaid || num(l.emiAmount) * num(l.paidEmis))), 0);
     const canteenTotal = (data.canteen || []).reduce((t, c) => t + num(c.employeeShare), 0);
@@ -548,7 +548,7 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
               </div>
               {data.statutory && (
                 <Section title="PF & ESIC distribution — current salary (full month)" icon={ShieldCheck}
-                  right={<span className="text-xs text-gray-500">PF on basic (wage cap ₹25,000) · ESIC on gross up to ₹21,000</span>}>
+                  right={<span className="text-xs text-gray-500">PF on basic (wage cap ₹25,000) · EPS 8.33% on wages up to ₹15,000 (max ₹1,250), rest EPF · ESIC on gross up to ₹21,000</span>}>
                   <div className="grid md:grid-cols-2 gap-4">
                     <div className="rounded-xl border border-gray-200 p-4">
                       <div className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">Employee share (cut from salary)</div>
@@ -562,7 +562,7 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
                     <div className="rounded-xl border border-gray-200 p-4">
                       <div className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">Company share (paid by employer)</div>
                       <dl className="space-y-1.5 text-sm">
-                        <div className="flex justify-between"><dt className="text-gray-600">PF 12% (EPS 8.33% {inr(data.statutory.company.eps)} + EPF 3.67% {inr(data.statutory.company.epf)})</dt><dd className="font-semibold tabular-nums">{data.statutory.pfApplies ? inr(data.statutory.company.pf) : <span className="text-gray-400">Not applicable</span>}</dd></div>
+                        <div className="flex justify-between"><dt className="text-gray-600">PF 12% (EPS {inr(data.statutory.company.eps)} + EPF {inr(data.statutory.company.epf)})</dt><dd className="font-semibold tabular-nums">{data.statutory.pfApplies ? inr(data.statutory.company.pf) : <span className="text-gray-400">Not applicable</span>}</dd></div>
                         <div className="flex justify-between"><dt className="text-gray-600">ESIC 3.25% of gross</dt><dd className="font-semibold tabular-nums">{data.statutory.esicApplies ? inr(data.statutory.company.esic) : <span className="text-gray-400">Not applicable</span>}</dd></div>
                         <div className="flex justify-between border-t border-gray-100 pt-1.5"><dt className="font-semibold text-gray-800">Total company contribution</dt><dd className="font-bold tabular-nums">{inr(data.statutory.company.total)}</dd></div>
                         <div className="flex justify-between"><dt className="text-gray-600">Cost to company (gross + company share)</dt><dd className="font-bold text-indigo-700 tabular-nums">{inr(data.statutory.ctc)}</dd></div>
