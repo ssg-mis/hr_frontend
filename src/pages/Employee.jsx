@@ -157,9 +157,9 @@ const weekDayLabel = (code) => (WEEK_DAY_OPTIONS.find(([c]) => c === String(code
 const WeeklyOffRow = ({ employee, canEdit, onSaved }) => {
   const current = String(employee.weeklyOffDay || '').toUpperCase();
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(current || 'SUN');
+  const [value, setValue] = useState(current);
   const [saving, setSaving] = useState(false);
-  useEffect(() => { setValue(current || 'SUN'); setEditing(false); }, [employee.id, current]);
+  useEffect(() => { setValue(current); setEditing(false); }, [employee.id, current]);
 
   const save = async () => {
     setSaving(true);
@@ -185,19 +185,20 @@ const WeeklyOffRow = ({ employee, canEdit, onSaved }) => {
         <div className="flex items-center gap-1.5">
           <select value={value} onChange={(e) => setValue(e.target.value)} disabled={saving}
             className="text-sm border border-gray-300 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="" disabled>Select day…</option>
             {WEEK_DAY_OPTIONS.map(([c, l]) => <option key={c} value={c}>{l}</option>)}
           </select>
-          <button onClick={save} disabled={saving}
+          <button onClick={save} disabled={saving || !value}
             className="px-2.5 py-1 text-xs font-bold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-60">
             {saving ? 'Saving…' : 'Save'}
           </button>
-          <button onClick={() => { setValue(current || 'SUN'); setEditing(false); }} disabled={saving}
+          <button onClick={() => { setValue(current); setEditing(false); }} disabled={saving}
             className="px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-lg">Cancel</button>
         </div>
       ) : (
         <div className="flex items-center gap-2 text-right">
           <span className="text-sm text-gray-800 font-medium">
-            {current ? weekDayLabel(current) || current : <>Sunday <span className="text-xs text-gray-400">(default)</span></>}
+            {current ? weekDayLabel(current) || current : <span className="text-amber-600">Not set</span>}
           </span>
           {canEdit && (
             <button onClick={() => setEditing(true)} title="Edit weekly off"
