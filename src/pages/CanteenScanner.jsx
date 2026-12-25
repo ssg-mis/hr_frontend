@@ -32,6 +32,39 @@ const findNextMeal = (meals, nowMin) => {
   return sorted.find((m) => toMinutes(m.startTime) > nowMin) || sorted[0] || null;
 };
 
+// Large profile block shown after a scan so the canteen staff can verify the person
+const ProfileDetails = ({ data, tone = 'emerald' }) => {
+  const rows = [
+    ['Department', data.department],
+    ['Designation', data.designation],
+    ['Phone', data.phone],
+    ['Joined', data.joiningDate ? new Date(data.joiningDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : null],
+  ].filter(([, v]) => v);
+  return (
+    <div className="flex flex-col items-center w-full">
+      <div className={`w-44 h-44 sm:w-52 sm:h-52 rounded-2xl bg-slate-800 border-4 ${tone === 'amber' ? 'border-amber-400/60' : 'border-emerald-400/60'} flex items-center justify-center overflow-hidden shadow-2xl`}>
+        {data.candidatePhoto ? (
+          <img src={data.candidatePhoto} alt={data.employeeName} className="w-full h-full object-cover" />
+        ) : (
+          <User size={80} className="text-slate-500" />
+        )}
+      </div>
+      <h4 className="font-extrabold text-xl text-white mt-3 text-center leading-tight">{data.employeeName}</h4>
+      <p className="text-sm text-indigo-300 uppercase tracking-wider font-bold mt-0.5">{data.employeeCode}</p>
+      {rows.length > 0 && (
+        <div className="w-full max-w-[300px] mt-3 bg-slate-800/70 border border-slate-700 rounded-xl px-3 py-2 text-xs space-y-1">
+          {rows.map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-3">
+              <span className="text-slate-400">{k}</span>
+              <span className="font-semibold text-white text-right">{v}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const CanteenScanner = () => {
   const navigate = useNavigate();
   const logout = useAuthStore((state) => state.logout);
@@ -44,7 +77,7 @@ const CanteenScanner = () => {
   // Success result popup state
   const [scanResult, setScanResult] = useState(null);
   const [duplicateScan, setDuplicateScan] = useState(null); // same meal already served today
-  const [closedScan, setClosedScan] = useState(false); // scanned outside every meal window
+  const [closedScan, setClosedScan] = useState(null); // scanned outside every meal window
   const [recentScans, setRecentScans] = useState([]);
   
   const qrCodeReaderRef = useRef(null);
@@ -136,11 +169,12 @@ const CanteenScanner = () => {
       if (err.body?.code === "NO_ACTIVE_MEAL") {
         // Nothing charged; popup explains it and the camera restarts when it is dismissed
         setNowMin(istMinutesNow());
-        setClosedScan(true);
+        setClosedScan(err.body.data || {});
         return;
       }
-      toast.error(err.message || "Failed to log canteen meal");
-      startCamera();
+      // One toast only, and wait before scanning again so the same QR in view doesn't loop
+      toast.error(err.message || "Failed to log canteen meal", { id: "canteen-scan-error" });
+      setTimeout(() => startCamera(), 3000);
     } finally {
       setIsSubmitting(false);
     }
@@ -209,7 +243,7 @@ const CanteenScanner = () => {
   const dismissResultPopup = () => {
     setScanResult(null);
     setDuplicateScan(null);
-    setClosedScan(false);
+    setClosedScan(null);
     startCamera();
   };
 
@@ -218,7 +252,7 @@ const CanteenScanner = () => {
     if (scanResult || duplicateScan || closedScan) {
       const timer = setTimeout(() => {
         dismissResultPopup();
-      }, duplicateScan || closedScan ? 4000 : 2500);
+      }, duplicateScan || closedScan ? 5000 : 4500);
       return () => clearTimeout(timer);
     }
   }, [scanResult, duplicateScan, closedScan]);
@@ -381,12 +415,13 @@ const CanteenScanner = () => {
 
           {/* Overlay Pop-up Notification (Success Scan Screen) */}
           {closedScan && (
-            <div className="absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center animate-fade-in z-20">
+            <div className="fixed inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center animate-fade-in z-50 overflow-y-auto">
               <div className="w-16 h-16 bg-amber-500/10 border-2 border-amber-500/30 text-amber-400 rounded-full flex items-center justify-center mb-4 animate-scale-up">
                 <Utensils size={30} />
               </div>
               <h3 className="text-lg font-bold text-amber-400">Canteen Closed</h3>
               <p className="text-xs text-slate-400 mt-1">No meal is served at this time · Not charged</p>
+              {closedScan.employeeName && <div className="mt-4 w-full"><ProfileDetails data={closedScan} tone="amber" /></div>}
               {nextMeal && (
                 <p className="text-xs text-slate-300 mt-4">
                   Next: <span className="font-bold text-white">{nextMeal.name}</span> at {formatTime(nextMeal.startTime)}
@@ -402,17 +437,14 @@ const CanteenScanner = () => {
           )}
 
           {duplicateScan && (
-            <div className="absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center animate-fade-in z-20">
+            <div className="fixed inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center animate-fade-in z-50 overflow-y-auto">
               <div className="w-16 h-16 bg-amber-500/10 border-2 border-amber-500/30 text-amber-400 rounded-full flex items-center justify-center mb-4 animate-scale-up">
                 <AlertTriangle size={32} />
               </div>
               <h3 className="text-lg font-bold text-amber-400">Already Served Today</h3>
               <p className="text-xs text-slate-400 mt-1">Not logged again · No extra charge</p>
-              <div className="bg-slate-900 border border-amber-500/30 rounded-2xl p-4 my-5 w-full max-w-[280px] text-left text-xs space-y-1.5">
-                <div className="flex justify-between gap-2">
-                  <span className="text-slate-400">Employee:</span>
-                  <span className="font-bold text-white text-right">{duplicateScan.employeeName} ({duplicateScan.employeeCode})</span>
-                </div>
+              <div className="bg-slate-900 border border-amber-500/30 rounded-2xl p-4 my-4 w-full max-w-[330px] text-left text-xs space-y-1.5">
+                <div className="mb-3"><ProfileDetails data={duplicateScan} tone="amber" /></div>
                 <div className="flex justify-between gap-2">
                   <span className="text-slate-400">Meal:</span>
                   <span className="font-bold text-white">{duplicateScan.mealName}</span>
@@ -432,7 +464,7 @@ const CanteenScanner = () => {
           )}
 
           {scanResult && (
-            <div className="absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center animate-fade-in z-20">
+            <div className="fixed inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center animate-fade-in z-50 overflow-y-auto">
               <div className="w-16 h-16 bg-emerald-500/10 border-2 border-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mb-4 animate-scale-up">
                 <CheckCircle size={32} />
               </div>
@@ -441,21 +473,9 @@ const CanteenScanner = () => {
               <p className="text-xs text-slate-400 mt-1">Canteen record created</p>
 
               {/* Employee ID Card Layout */}
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 my-5 w-full max-w-[280px] shadow-2xl relative overflow-hidden">
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 my-5 w-full max-w-[330px] shadow-2xl relative overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-indigo-500"></div>
-                <div className="flex items-center space-x-3">
-                  <div className="w-12 h-12 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
-                    {scanResult.candidatePhoto ? (
-                      <img src={scanResult.candidatePhoto} alt="Employee" className="w-full h-full object-cover" />
-                    ) : (
-                      <User size={20} className="text-slate-500" />
-                    )}
-                  </div>
-                  <div className="text-left">
-                    <h4 className="font-bold text-sm text-white truncate max-w-[170px]">{scanResult.employeeName}</h4>
-                    <p className="text-[10px] text-indigo-400 uppercase tracking-wider font-semibold mt-0.5">{scanResult.employeeCode}</p>
-                  </div>
-                </div>
+                <ProfileDetails data={scanResult} />
                 
                 <div className="mt-3 border-t border-slate-800/80 pt-3 flex justify-between items-center text-xs">
                   <span className="text-slate-400">Meal Served:</span>
