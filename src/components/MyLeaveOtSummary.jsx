@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CalendarDays, Timer, Loader2, ArrowUpRight } from 'lucide-react';
 import { api } from '../lib/api';
 import { fmtDate } from '../lib/dateFormat';
+import { leaveYearOf, leaveYearLabel } from '../lib/leaveYear';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const monthLabel = (ym) => (ym ? `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}` : '');
@@ -24,7 +25,7 @@ const Stat = ({ label, value, sub, tone = 'text-gray-900' }) => (
 
 /** Logged-in employee's own leave & OT summary (My Profile). */
 export default function MyLeaveOtSummary() {
-  const thisYear = new Date().getFullYear();
+  const thisYear = leaveYearOf(); // financial year, April to March
   const [year, setYear] = useState(thisYear);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
@@ -49,7 +50,7 @@ export default function MyLeaveOtSummary() {
         <h3 className="text-lg font-bold text-gray-800">My Leave &amp; Overtime</h3>
         <select value={year} onChange={(e) => setYear(Number(e.target.value))}
           className="border border-gray-200 rounded-lg px-3 py-1.5 text-sm font-semibold text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-          {[thisYear, thisYear - 1, thisYear - 2].map((y) => <option key={y} value={y}>{y}</option>)}
+          {[thisYear, thisYear - 1, thisYear - 2].map((y) => <option key={y} value={y}>{leaveYearLabel(y)}</option>)}
         </select>
       </div>
 
@@ -60,7 +61,7 @@ export default function MyLeaveOtSummary() {
           {/* Leave */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="flex items-center gap-2 text-sm font-bold text-gray-700"><CalendarDays size={16} className="text-indigo-600" /> Leave {data.year}</h4>
+              <h4 className="flex items-center gap-2 text-sm font-bold text-gray-700"><CalendarDays size={16} className="text-indigo-600" /> Leave {leaveYearLabel(data.year)}</h4>
               <Link to="/leave-request" className="text-xs font-semibold text-indigo-600 hover:underline inline-flex items-center gap-0.5">Apply / history <ArrowUpRight size={12} /></Link>
             </div>
             <div className="grid grid-cols-3 gap-3">
@@ -85,7 +86,7 @@ export default function MyLeaveOtSummary() {
                   <span className="text-gray-700">{fmtDate(l.startDate)}{l.endDate !== l.startDate ? ` – ${fmtDate(l.endDate)}` : ''} <span className="text-gray-400">· {l.days} d · {l.code}</span></span>
                   <Badge s={l.status} />
                 </div>
-              )) : <p className="text-sm text-gray-400 text-center py-4">No leave in {data.year}</p>}
+              )) : <p className="text-sm text-gray-400 text-center py-4">No leave in {leaveYearLabel(data.year)}</p>}
             </div>
           </div>
 
@@ -97,10 +98,10 @@ export default function MyLeaveOtSummary() {
             </div>
             <div className="grid grid-cols-3 gap-3">
               <Stat label="This month" value={hrs(ot.approvedThisMonth)} tone="text-indigo-700" sub={monthLabel(new Date().toISOString().slice(0, 7))} />
-              <Stat label={`Year ${data.year}`} value={hrs(ot.approvedYear)} sub={`${ot.approvedRequestsYear} approved requests`} />
+              <Stat label={leaveYearLabel(data.year)} value={hrs(ot.approvedYear)} sub={`${ot.approvedRequestsYear} approved requests`} />
               <Stat label="Pending" value={hrs(ot.pendingHours)} tone="text-amber-700" sub={`${ot.pendingRequests} awaiting approval`} />
             </div>
-            <p className="text-xs text-gray-500">All-time approved OT: <b className="text-gray-700">{hrs(ot.approvedAllTime)}</b>{ot.rejectedYear ? ` · ${ot.rejectedYear} rejected in ${data.year}` : ''}</p>
+            <p className="text-xs text-gray-500">All-time approved OT: <b className="text-gray-700">{hrs(ot.approvedAllTime)}</b>{ot.rejectedYear ? ` · ${ot.rejectedYear} rejected in ${leaveYearLabel(data.year)}` : ''}</p>
             {ot.monthly.length > 0 && (
               <div className="rounded-lg border border-gray-100">
                 <div className="grid grid-cols-3 px-3 py-1.5 text-[11px] font-semibold uppercase text-gray-400 border-b border-gray-100"><span>Month</span><span className="text-right">Approved</span><span className="text-right">Pending</span></div>

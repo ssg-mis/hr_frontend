@@ -15,6 +15,7 @@ import PayslipPreviewModal from '../PayslipPreviewModal';
 import { generatePayslipPDF, parsePayslipNumbers } from '../../lib/generatePayslipPDF';
 import { fmtDate } from '../../lib/dateFormat';
 import { inr, num, SERIES, ChartTip } from './dashboardUtils';
+import { leaveYearOf, leaveYearLabel } from '../../lib/leaveYear';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const periodLabel = (p) => {
@@ -224,7 +225,7 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
     const first = history[0];
     const current = num(e?.basicSalary) + num(e?.allowanceSalary);
     const growth = first && num(first.total) ? ((current - num(first.total)) / num(first.total)) * 100 : null;
-    const balance = (data.leaveBalances || []).find((b) => b.year === new Date().getFullYear()) || data.leaveBalances?.[0];
+    const balance = (data.leaveBalances || []).find((b) => b.year === leaveYearOf()) || data.leaveBalances?.[0];
     const leaveTaken = (data.leaves || []).filter((l) => l.status === 'Approved').reduce((s, l) => s + num(l.days), 0);
     const otHours = (data.overtime || []).filter((o) => o.status === 'Approved').reduce((s, o) => s + num(o.hours), 0);
     const totalPaid = (data.payroll || []).reduce((s, p) => s + num(p.net), 0);
@@ -816,7 +817,7 @@ export function Employee360View({ employeeId, onClose, variant = 'modal', from =
             <>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {(data.leaveBalances || []).map((b) => (
-                  <Mini key={`${b.leaveCode}-${b.year}`} label={`${b.leaveCode} balance ${b.year}`}
+                  <Mini key={`${b.leaveCode}-${b.year}`} label={`${b.leaveCode} balance ${leaveYearLabel(b.year)}`}
                     value={`${num(b.allowed) - num(b.consumed)} / ${b.allowed}`} sub={`${b.consumed} used`} />
                 ))}
                 <Mini label="Approved leave days" value={derived.leaveTaken} sub={`${(data.leaves || []).length} applications`} />
