@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import api from '../lib/api';
+import { leaveYearOf, leaveYearLabel } from '../lib/leaveYear';
 
 /**
  * Normal Leave balance of an employee for the year of the request.
@@ -12,7 +13,7 @@ const NormalLeaveBalance = ({ employeeId, year, requestedDays = 0, className = '
   useEffect(() => {
     if (!employeeId) { setBal(null); return; }
     let alive = true;
-    api.get(`/leaves/normal-balance/${employeeId}?year=${year || new Date().getFullYear()}`)
+    api.get(`/leaves/normal-balance/${employeeId}?year=${year || leaveYearOf()}`)
       .then((r) => { if (alive) setBal(r?.data || null); })
       .catch(() => { if (alive) setBal(null); });
     return () => { alive = false; };
@@ -26,7 +27,7 @@ const NormalLeaveBalance = ({ employeeId, year, requestedDays = 0, className = '
   return (
     <div className={`mt-1.5 rounded-md border px-3 py-2 text-xs ${over || left <= 0 ? 'border-red-200 bg-red-50 text-red-800' : 'border-emerald-100 bg-emerald-50 text-emerald-800'} ${className}`}>
       <div className="font-semibold">
-        Normal Leave {bal.year}: {bal.remaining} day(s) left
+        Normal Leave {leaveYearLabel(bal.year)}: {bal.remaining} day(s) left
         <span className="font-normal"> (opening {bal.opening} − used {used})</span>
       </div>
       {bal.pending > 0 && <div>{bal.pending} day(s) already pending approval.</div>}

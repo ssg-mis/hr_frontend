@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
 import { api } from '../lib/api';
 import { fmtDate } from '../lib/dateFormat';
+import { leaveYearOf, leaveYearLabel } from '../lib/leaveYear';
 
 // Local YYYY-MM-DD for <input type="date">
 const toDateInput = (d) => {
@@ -25,7 +26,8 @@ const LeavePolicy = () => {
     const [showHolidayModal, setShowHolidayModal] = useState(false);
     const [showOvertimeModal, setShowOvertimeModal] = useState(false);
     const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
-    const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+    const [selectedYear, setSelectedYear] = useState(new Date().getFullYear()); // calendar year, attendance/OT
+    const [leaveYear, setLeaveYear] = useState(leaveYearOf()); // financial year, leave
     
     const [holidays, setHolidays] = useState([]);
     const [leaveRecordSummary, setLeaveRecordSummary] = useState([]);
@@ -70,7 +72,7 @@ const LeavePolicy = () => {
 
     const isFirstRunSearch = React.useRef(true);
 
-    const fetchLeaveSummary = async (page = summaryPage, limit = summaryLimit, year = selectedYear, search = searchTerm, onlyCode = normalOnly ? 'NL' : '') => {
+    const fetchLeaveSummary = async (page = summaryPage, limit = summaryLimit, year = leaveYear, search = searchTerm, onlyCode = normalOnly ? 'NL' : '') => {
         try {
             const summaryData = await api.get(`/leaves/summary?year=${year}&page=${page}&limit=${limit}&search=${encodeURIComponent(search)}${onlyCode ? `&onlyCode=${onlyCode}` : ''}`);
             if (summaryData.success) {
@@ -116,7 +118,7 @@ const LeavePolicy = () => {
             })));
 
             // 4. Fetch Leave Record Summary (yearly, server-side paginated)
-            await fetchLeaveSummary(1, summaryLimit, selectedYear, searchTerm);
+            await fetchLeaveSummary(1, summaryLimit, leaveYear, searchTerm);
             setSummaryPage(1);
 
             // 5. Fetch Active Employees
@@ -153,7 +155,7 @@ const LeavePolicy = () => {
 
     useEffect(() => {
         fetchData();
-    }, [selectedMonth, selectedYear]);
+    }, [selectedMonth, selectedYear, leaveYear]);
 
     useEffect(() => {
         if (isFirstRunSearch.current) {
@@ -162,7 +164,7 @@ const LeavePolicy = () => {
         }
         const delayDebounceFn = setTimeout(() => {
             setSummaryPage(1);
-            fetchLeaveSummary(1, summaryLimit, selectedYear, searchTerm);
+            fetchLeaveSummary(1, summaryLimit, leaveYear, searchTerm);
         }, 500);
 
         return () => clearTimeout(delayDebounceFn);
@@ -171,7 +173,7 @@ const LeavePolicy = () => {
     const handleSummaryPageChange = (newPage) => {
         if (newPage >= 1 && newPage <= summaryPagination.totalPages) {
             setSummaryPage(newPage);
-            fetchLeaveSummary(newPage, summaryLimit, selectedYear, searchTerm);
+            fetchLeaveSummary(newPage, summaryLimit, leaveYear, searchTerm);
         }
     };
 
@@ -199,7 +201,7 @@ const LeavePolicy = () => {
         setEntriesLoading(true);
         try {
             const res = await api.get(`/leaves/employee/${emp.employeeId}`);
-            const rows = (res.data || []).filter(l => new Date(l.startDate).getFullYear() === Number(selectedYear));
+            const rows = (res.data || []).filter(l => leaveYearOf(l.startDate) === Number(leaveYear));
             rows.sort((a, b) => new Date(b.startDate) - new Date(a.startDate));
             setEmpLeaveEntries(rows);
         } catch (error) {
@@ -236,7 +238,7 @@ const LeavePolicy = () => {
         setSavingAllowed(true);
         try {
             await api.put(`/leaves/balance/${managingEmp.employeeId}`, {
-                year: Number(selectedYear),
+                year: Number(leaveYear),
                 leaveCode,
                 allowed: value === null ? null : Number(value),
             });
@@ -260,7 +262,7 @@ const LeavePolicy = () => {
         setSavingNl(true);
         try {
             await api.put(`/leaves/balance/${managingEmp.employeeId}`, {
-                year: Number(selectedYear),
+                year: Number(leaveYear),
                 leaveCode: 'NL',
                 [field]: n,
             });
@@ -277,7 +279,7 @@ const LeavePolicy = () => {
     const toggleNormalOnly = (on) => {
         setNormalOnly(on);
         setSummaryPage(1);
-        fetchLeaveSummary(1, summaryLimit, selectedYear, searchTerm, on ? 'NL' : '');
+        fetchLeaveSummary(1, summaryLimit, leaveYear, searchTerm, on ? 'NL' : '');
     };
 
     const openAddLeave = (code) => {
@@ -664,7 +666,7 @@ const LeavePolicy = () => {
                 {normalOnly && (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
                         <div className="text-sm text-emerald-800">
-                            <b>Normal Leave</b> — showing only employees who took Normal Leave in {selectedYear}.
+                            <b>Normal Leave</b> — showing only employees who took Normal Leave in {leaveYearLabel(leaveYear)}.
                         </div>
                         <div className="flex items-center gap-2">
                             {(isAdmin || isHR) && (
@@ -790,7 +792,20 @@ const LeavePolicy = () => {
                     </div>
                 </div>
 
-                {(activeTab === 'leaves' || activeTab === 'overtime') && (
+                {activeTab === 'leaves' && (
+                    <select
+                        className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-700"
+                        value={leaveYear}
+                        onChange={(e) => setLeaveYear(Number(e.target.value))}
+                        title="Leave year: April to March"
+                    >
+                        {[leaveYearOf() - 1, leaveYearOf(), leaveYearOf() + 1].map(y => (
+                            <option key={y} value={y}>{leaveYearLabel(y)}</option>
+                        ))}
+                    </select>
+                )}
+
+                {activeTab === 'overtime' && (
                     <div className="flex items-center gap-2">
                         <select
                             className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-700"
@@ -901,7 +916,7 @@ const LeavePolicy = () => {
                     <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl flex flex-col max-h-[85vh]">
                         <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
                             <div>
-                                <h2 className="text-xl font-bold text-gray-800">Leave Record – {selectedYear}</h2>
+                                <h2 className="text-xl font-bold text-gray-800">Leave Record – {leaveYearLabel(leaveYear)}</h2>
                                 <p className="text-sm text-gray-500 mt-0.5">{managingEmp.name} · {managingEmp.id}</p>
                             </div>
                             <button onClick={closeManageLeaves} className="text-gray-400 hover:text-gray-600">
@@ -997,7 +1012,7 @@ const LeavePolicy = () => {
                             {entriesLoading ? (
                                 <p className="text-center text-gray-500 py-10">Loading...</p>
                             ) : empLeaveEntries.length === 0 ? (
-                                <p className="text-center text-gray-500 py-8 rounded-lg border border-dashed border-gray-200">No leave taken in {selectedYear} yet, so there is nothing to edit or delete.</p>
+                                <p className="text-center text-gray-500 py-8 rounded-lg border border-dashed border-gray-200">No leave taken in {leaveYearLabel(leaveYear)} yet, so there is nothing to edit or delete.</p>
                             ) : (
                                 <div className="overflow-x-auto rounded-lg border border-gray-100">
                                     <table className="min-w-full divide-y divide-gray-100 text-sm">

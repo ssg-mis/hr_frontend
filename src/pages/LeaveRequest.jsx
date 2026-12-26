@@ -8,6 +8,7 @@ import NormalLeaveBalance from '../components/NormalLeaveBalance';
 import { api } from '../lib/api';
 import SearchableEmployeeSelect from '../components/SearchableEmployeeSelect';
 import { fmtDate } from '../lib/dateFormat';
+import { leaveYearOf } from '../lib/leaveYear';
 
 const LeaveRequest = () => {
   const { user, isHOD, isAdmin, isHR } = useAuthStore();
@@ -677,7 +678,7 @@ const LeaveRequest = () => {
                   );
                 })()}
                 {formData.leaveCode === 'NL' && (formData.employeeId || employeeId) && (
-                  <NormalLeaveBalance employeeId={formData.employeeId || employeeId} year={(formData.fromDate ? new Date(formData.fromDate).getFullYear() : undefined)} requestedDays={(formData.fromDate && formData.toDate ? Math.round((new Date(formData.toDate) - new Date(formData.fromDate)) / 86400000) + 1 : 0)} />
+                  <NormalLeaveBalance employeeId={formData.employeeId || employeeId} year={(formData.fromDate ? leaveYearOf(formData.fromDate) : undefined)} requestedDays={(formData.fromDate && formData.toDate ? Math.round((new Date(formData.toDate) - new Date(formData.fromDate)) / 86400000) + 1 : 0)} />
                 )}
               </div>
 
