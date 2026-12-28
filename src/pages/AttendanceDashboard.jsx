@@ -420,7 +420,8 @@ const AttendanceDashboard = () => {
       if (!dVal) return "";
       const d = new Date(dVal);
       if (isNaN(d.getTime())) return "";
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      // Punches arrive as wall-clock time marked "Z", so read the UTC parts (local getters would add +5:30)
+      return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
     };
 
     const workDateKey = typeof record.workDate === "string" 
@@ -520,8 +521,8 @@ const AttendanceDashboard = () => {
       const payload = {
         employeeId: targetEmpId,
         date: workDateStr,
-        checkIn: editForm.checkIn ? new Date(editForm.checkIn).toISOString() : null,
-        checkOut: editForm.checkOut ? new Date(editForm.checkOut).toISOString() : null,
+        checkIn: editForm.checkIn || null,
+        checkOut: editForm.checkOut || null,
         status: editForm.status,
         remarks: editForm.remarks || "Manual punch update by Admin",
       };
