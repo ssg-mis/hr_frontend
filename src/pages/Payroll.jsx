@@ -151,7 +151,9 @@ const Payroll = () => {
   // EMI to cut for a loan in `month`: never more than the balance left before that month
   // (balance = loan − manual payments − EMI already cut in earlier saved payrolls; from /emis `recovery`).
   const emiDueForMonth = (loan, month) => {
-    const emi = parseFloat(loan?.emiAmount) || 0;
+    // admin's figure for that month (0 = skip) replaces the normal EMI
+    const set = (loan?.overrides || []).find(o => o.period === month);
+    const emi = set ? Number(set.amount) || 0 : parseFloat(loan?.emiAmount) || 0;
     const r = loan?.recovery;
     if (!r || !month) return emi;
     if (r.startPeriod && month < r.startPeriod) return 0;
@@ -724,22 +726,9 @@ const Payroll = () => {
     const allowance = earnAllowance;
     const totalEarn = grossTotal;
 
-    // Auto calculate OT from Company Holidays based on GROSS TOTAL: only holiday days where employee actually worked count as OT (8 hrs per holiday worked)
-    const holidayWorkedDates = Array.from(
-      new Set(
-        empAtt
-          .filter(a => {
-            const dKey = toDateKey(a.workDate || a.date || a.attendanceDate);
-            const hasPunches = Boolean(a.punchIn || a.punchOut || a.firstCheckIn || a.lastCheckOut);
-            return holidaysSet.has(dKey) && (a.isHolidayWorked === true || hasPunches);
-          })
-          .map(a => toDateKey(a.workDate || a.date || a.attendanceDate))
-          .filter(Boolean)
-      )
-    );
-    // + approved OT requests of the period (attendance sessions carry them as approvedOtMinutes)
-    const approvedOtHrs = Math.round((empAtt.reduce((sum, a) => sum + (Number(a.approvedOtMinutes) || 0), 0) / 60) * 100) / 100;
-    const autoHolidayOtHrs = holidayWorkedDates.length * 8 + approvedOtHrs;
+    // Approved OT + national holiday work (attendance sessions carry both in approvedOtMinutes),
+    // plus OT hours HR typed on a holiday
+    const autoHolidayOtHrs = Math.round((empAtt.reduce((sum, a) => sum + (Number(a.approvedOtMinutes) || 0) + (a.isHoliday ? Number(a.manualOtMinutes) || 0 : 0), 0) / 60) * 100) / 100;
     const hourlyRate = (grossTotal > 0 && currentPeriodDays > 0) ? (grossTotal / (currentPeriodDays * 8)) : 0;
     const autoHolidayOtAmount = Math.round(autoHolidayOtHrs * hourlyRate);
 
@@ -771,9 +760,12 @@ const Payroll = () => {
     const leaveAdjustment = 0;
     // Draft runs: cap saved EMI to the loan balance left (stops re-cutting a fully recovered loan)
     let emiDeduction = Math.round(parseFloat(run.emiDeduction || 0));
-    if (String(run.status || '').toLowerCase() === 'draft' && emiDeduction > 0) {
+    if (String(run.status || '').toLowerCase() === 'draft') {
       const runLoans = (activeEmiByEmployeeId.get(Number(run.employeeId)) || []).filter(e => e.status === "Active" && e.recovery);
-      if (runLoans.length > 0) {
+      const changed = activeMode === "Monthly" && runLoans.some(l => (l.overrides || []).some(o => o.period === payMonth));
+      if (changed) {
+        emiDeduction = Math.round(runLoans.reduce((sum, item) => sum + emiDueForMonth(item, payMonth), 0));
+      } else if (runLoans.length > 0 && emiDeduction > 0) {
         const cap = Math.round(runLoans.reduce((sum, item) => sum + emiDueForMonth(item, payMonth), 0));
         if (cap < emiDeduction) emiDeduction = cap;
       }
@@ -1089,22 +1081,9 @@ const Payroll = () => {
       // Fetch canteen deductions
       const canteenDeduction = Math.round(getLiveCanteenDeductionForEmployee(emp.id));
 
-      // Auto calculate OT from Company Holidays: only holiday days where employee actually worked count as OT (8 hrs per holiday worked)
-      const holidayWorkedDates = Array.from(
-        new Set(
-          empAttRecords
-            .filter(a => {
-              const dKey = toDateKey(a.workDate || a.date || a.attendanceDate);
-              const hasPunches = Boolean(a.punchIn || a.punchOut || a.firstCheckIn || a.lastCheckOut);
-              return holidaysSet.has(dKey) && (a.isHolidayWorked === true || hasPunches);
-            })
-            .map(a => toDateKey(a.workDate || a.date || a.attendanceDate))
-            .filter(Boolean)
-        )
-      );
-      // + approved OT requests of the period (attendance sessions carry them as approvedOtMinutes)
-      const approvedOtHrs = Math.round((empAttRecords.reduce((sum, a) => sum + (Number(a.approvedOtMinutes) || 0), 0) / 60) * 100) / 100;
-      const autoHolidayOtHrs = holidayWorkedDates.length * 8 + approvedOtHrs;
+      // Approved OT + national holiday work (attendance sessions carry both in approvedOtMinutes),
+      // plus OT hours HR typed on a holiday
+      const autoHolidayOtHrs = Math.round((empAttRecords.reduce((sum, a) => sum + (Number(a.approvedOtMinutes) || 0) + (a.isHoliday ? Number(a.manualOtMinutes) || 0 : 0), 0) / 60) * 100) / 100;
       // Overtime calculated on GROSS TOTAL:
       const hourlyRate = (grossTotal > 0 && daysInPeriod > 0) ? (grossTotal / (daysInPeriod * 8)) : 0;
       const autoHolidayOtAmount = Math.round(autoHolidayOtHrs * hourlyRate);

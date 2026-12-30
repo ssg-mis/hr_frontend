@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Search, CreditCard, IndianRupee, Calendar, Filter, Eye, Plus, X, ArrowUpRight, ArrowDownRight, Pencil, Info, Trash2 } from 'lucide-react';
+import { Search, CreditCard, IndianRupee, Calendar, Filter, Eye, Plus, X, ArrowUpRight, ArrowDownRight, Pencil, Info, Trash2, ArrowLeft } from 'lucide-react';
 import { api } from '../lib/api';
 import toast from 'react-hot-toast';
 import useAuthStore from '../store/authStore';
 import HodInfo, { useMyHod, HodLabel } from '../components/HodInfo';
 import NoDuesRequests from '../features/resignation/NoDuesRequests';
 import { fmtDate } from '../lib/dateFormat';
+import EmiMonthPlan from '../features/emi/EmiMonthPlan';
 
 const groupPaymentsByDay = (payments) => {
     const groups = {};
@@ -127,7 +128,11 @@ const EMIManagement = () => {
             if (res.success) {
                 console.log("fetchEmis data:", res.data);
                 console.log("isHOD:", isHOD, "isAdmin:", isAdmin, "user roles:", user?.roles);
-                setEmiData(res.data || []);
+                // Payroll recovery never writes the status back: show a fully recovered loan as Completed
+                const list = (res.data || []).map((e) =>
+                    e.recovery?.fullyRecovered && ['Active', 'Paused'].includes(e.status) ? { ...e, status: 'Completed' } : e);
+                setEmiData(list);
+                return list;
             }
         } catch (error) {
             console.error("Failed to fetch EMIs:", error);
@@ -282,7 +287,10 @@ const EMIManagement = () => {
         }
     };
 
+    const [showSkip, setShowSkip] = useState(false);
+
     const handleEditClick = (emi) => {
+        setShowSkip(false);
         setSelectedEmi(emi);
         setUpdateFormData({
             loanType: emi.loanType,
@@ -870,15 +878,23 @@ const EMIManagement = () => {
                 <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 modal-backdrop">
                     <div className="bg-white rounded-xl shadow-2xl w-full max-w-md flex flex-col max-h-[85vh] animate-in fade-in zoom-in duration-200">
                         <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between bg-indigo-50/30">
-                            <div>
-                                <h2 className="text-xl font-bold text-gray-800">Edit EMI</h2>
-                                <p className="text-xs text-gray-500">{selectedEmi?.name} ({selectedEmi?.empId})</p>
+                            <div className="flex items-center gap-2">
+                                {showSkip && (
+                                    <button type="button" onClick={() => setShowSkip(false)} aria-label="Back to Edit EMI" className="text-gray-400 hover:text-gray-600 p-2 -ml-2 rounded-full hover:bg-gray-100">
+                                        <ArrowLeft size={20} />
+                                    </button>
+                                )}
+                                <div>
+                                    <h2 className="text-xl font-bold text-gray-800">{showSkip ? 'Skip EMI' : 'Edit EMI'}</h2>
+                                    <p className="text-xs text-gray-500">{selectedEmi?.name} ({selectedEmi?.empId})</p>
+                                </div>
                             </div>
                             <button onClick={() => setShowUpdateModal(false)} className="text-gray-400 hover:text-gray-600 p-2 rounded-full hover:bg-gray-100">
                                 <X size={24} />
                             </button>
                         </div>
-                        <form onSubmit={handleUpdateEmi} className="p-6 space-y-4 overflow-y-auto pr-1 flex-1">
+                        <div key={showSkip ? 'skip' : 'edit'} className="overflow-y-auto flex-1">
+                        <form onSubmit={handleUpdateEmi} className={showSkip ? 'hidden' : 'p-6 space-y-4'}>
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Loan Type *</label>
                                 <input type="text" required value={updateFormData.loanType} onChange={(e) => setUpdateFormData({ ...updateFormData, loanType: e.target.value })} className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-indigo-500 outline-none" />
@@ -918,10 +934,27 @@ const EMIManagement = () => {
                             </div>
                             {/* Status dropdown removed as status is managed automatically */}
                             <div className="pt-4 flex gap-3">
-                                <button type="button" onClick={() => setShowUpdateModal(false)} className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50">Cancel</button>
-                                <button type="submit" className="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 shadow-md">Save Changes</button>
+                                {hasAdminRole && selectedEmi?.status === 'Active' && (
+                                    <button type="button" onClick={() => setShowSkip(true)} className="flex-1 whitespace-nowrap px-2 py-2 text-sm rounded-lg bg-amber-500 text-white font-medium hover:bg-amber-600 shadow-md">
+                                        Skip EMI
+                                    </button>
+                                )}
+                                <button type="button" onClick={() => setShowUpdateModal(false)} className="flex-1 whitespace-nowrap px-2 py-2 text-sm border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50">Cancel</button>
+                                <button type="submit" className="flex-1 whitespace-nowrap px-2 py-2 text-sm bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 shadow-md">Save Changes</button>
                             </div>
                         </form>
+                        {showSkip && hasAdminRole && selectedEmi?.status === 'Active' && (
+                            <EmiMonthPlan
+                                loan={selectedEmi}
+                                onBack={() => setShowSkip(false)}
+                                onChanged={async () => {
+                                    const list = await fetchEmis();
+                                    const fresh = list?.find((e) => e.id === selectedEmi.id);
+                                    if (fresh) setSelectedEmi(fresh);
+                                }}
+                            />
+                        )}
+                        </div>
                     </div>
                 </div>
             )}

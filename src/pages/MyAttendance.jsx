@@ -106,7 +106,7 @@ const MyAttendance = () => {
       let calcWorkingHours = record.workingHours || 0;
       let calcOvertime = record.overtime || 0;
 
-      if (!calcWorkingHours && record.In && record.Out) {
+      if (!calcWorkingHours && !record.isHoliday && record.In && record.Out) {
         const inDate = new Date(record.In);
         const outDate = new Date(record.Out);
         if (!isNaN(inDate.getTime()) && !isNaN(outDate.getTime())) {

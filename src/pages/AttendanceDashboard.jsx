@@ -718,7 +718,7 @@ const AttendanceDashboard = () => {
       const isLeave = statusLower === "leave";
 
       let calcMinutes = record.workMinutes || 0;
-      if (!calcMinutes && record.punchIn && record.punchOut) {
+      if (!calcMinutes && !record.isHoliday && record.punchIn && record.punchOut) {
         const inTime = new Date(record.punchIn).getTime();
         const outTime = new Date(record.punchOut).getTime();
         if (!isNaN(inTime) && !isNaN(outTime) && outTime > inTime) {
@@ -742,9 +742,6 @@ const AttendanceDashboard = () => {
       let dayOtMinutes = 0;
       if (record.overtimeMinutes !== undefined && record.overtimeMinutes !== null && Number(record.overtimeMinutes) > 0) {
         dayOtMinutes = Number(record.overtimeMinutes);
-      } else if (isHoliday && isPresent && (record.punchIn || record.punchOut)) {
-        // Only credit 8 hrs OT if employee actually punched in/out on the holiday
-        dayOtMinutes = 480;
       }
       record.effectiveOtMinutes = dayOtMinutes;
       totalOvertimeMinutes += dayOtMinutes;
@@ -1416,7 +1413,7 @@ const AttendanceDashboard = () => {
                     })
                     .map((day) => {
                       let mins = day.workMinutes || 0;
-                      if (!mins && day.punchIn && day.punchOut) {
+                      if (!mins && !day.isHoliday && day.punchIn && day.punchOut) {
                         const inTime = new Date(day.punchIn).getTime();
                         const outTime = new Date(day.punchOut).getTime();
                         if (!isNaN(inTime) && !isNaN(outTime) && outTime > inTime) {
@@ -1522,14 +1519,14 @@ const AttendanceDashboard = () => {
                               type="number"
                               min="0"
                               step="0.5"
-                              value={day.customOtHours !== undefined ? day.customOtHours : (day.effectiveOtMinutes !== undefined ? (Math.max(0, day.effectiveOtMinutes - (Number(day.approvedOtMinutes) || 0)) / 60) : (isHoliday && isPhysicalPresent ? 8 : (day.overtimeMinutes ? (Math.max(0, day.overtimeMinutes - (Number(day.approvedOtMinutes) || 0)) / 60) : 0)))}
+                              value={day.customOtHours !== undefined ? day.customOtHours : (day.effectiveOtMinutes !== undefined ? (Math.max(0, day.effectiveOtMinutes - (Number(day.approvedOtMinutes) || 0)) / 60) : (day.overtimeMinutes ? (Math.max(0, day.overtimeMinutes - (Number(day.approvedOtMinutes) || 0)) / 60) : 0))}
                               onChange={(e) => handleDailyOtChange(day, e.target.value)}
                               title="Manual / holiday OT. Approved OT requests are added automatically."
                               className="w-16 bg-white border border-gray-300 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded px-1.5 py-0.5 text-center text-xs font-semibold font-mono text-gray-800 shadow-sm"
                             />
                             {Number(day.approvedOtMinutes) > 0 && (
-                              <div className="mt-0.5 text-[10px] font-semibold text-emerald-700 whitespace-nowrap" title="Approved OT request (Overtime Management)">
-                                +{(Number(day.approvedOtMinutes) / 60).toFixed(1)} h approved OT
+                              <div className="mt-0.5 text-[10px] font-semibold text-emerald-700 whitespace-nowrap" title={isHoliday ? 'National holiday: hours worked count as OT' : 'Approved OT request (Overtime Management)'}>
+                                +{(Number(day.approvedOtMinutes) / 60).toFixed(1)} h {isHoliday ? 'holiday OT' : 'approved OT'}
                               </div>
                             )}
                           </td>
