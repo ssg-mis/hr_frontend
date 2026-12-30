@@ -1529,6 +1529,12 @@ const AttendanceDashboard = () => {
                                 +{(Number(day.approvedOtMinutes) / 60).toFixed(1)} h {isHoliday ? 'holiday OT' : 'approved OT'}
                               </div>
                             )}
+                            {/* Punches show clearly more than 8h but no OT is counted yet (9.5h+, so a normal shift stays quiet) */}
+                            {!isHoliday && !Number(day.approvedOtMinutes) && !Number(day.effectiveOtMinutes ?? day.overtimeMinutes) && Number(day.totalWorkMinutes) >= 570 && (
+                              <div className="mt-0.5 text-[10px] font-semibold text-amber-700 whitespace-nowrap" title="Punch In/Out show extra hours. OT hours are added only after the OT request is approved.">
+                                OT not approved yet
+                              </div>
+                            )}
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex items-center justify-end gap-2">
