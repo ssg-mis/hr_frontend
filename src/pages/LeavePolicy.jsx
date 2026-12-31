@@ -12,6 +12,25 @@ const toDateInput = (d) => {
     return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
 };
 
+// One row per calendar date of each leave, oldest first
+const toDayRows = (entries) => entries.flatMap((l) => {
+    const rows = [];
+    const d = new Date(`${toDateInput(l.startDate)}T00:00:00`);
+    const end = new Date(`${toDateInput(l.endDate)}T00:00:00`);
+    for (; d <= end; d.setDate(d.getDate() + 1)) {
+        rows.push({
+            key: `${l.id}-${toDateInput(d)}`,
+            sort: toDateInput(d),
+            code: l.leaveCode,
+            date: fmtDate(toDateInput(d)),
+            day: d.toLocaleDateString('en-US', { weekday: 'long' }),
+            status: l.status,
+            remark: l.remark,
+        });
+    }
+    return rows;
+}).sort((a, b) => a.sort.localeCompare(b.sort));
+
 const LEAVE_STATUS_STYLES = {
     'Approved': 'bg-green-100 text-green-800',
     'Rejected': 'bg-red-100 text-red-800',
@@ -59,6 +78,8 @@ const LeavePolicy = () => {
     const [editingEntry, setEditingEntry] = useState(null); // original leave row
     const [entryForm, setEntryForm] = useState({ startDate: '', endDate: '', leaveCode: '', status: '', remark: '' });
     const [savingEntry, setSavingEntry] = useState(false);
+    // Date-wise leave record of one employee (view only)
+    const [detailEmp, setDetailEmp] = useState(null); // summary row
     // Add Leave (HR/Admin adds an approved leave for any employee)
     const [showAddLeave, setShowAddLeave] = useState(false);
     const [addLeaveForm, setAddLeaveForm] = useState({ employeeId: '', leaveCode: '', startDate: '', endDate: '', remark: '' });
@@ -210,6 +231,12 @@ const LeavePolicy = () => {
         } finally {
             setEntriesLoading(false);
         }
+    };
+
+    const openLeaveDetails = (emp) => {
+        setDetailEmp(emp);
+        setEmpLeaveEntries([]);
+        loadEmpLeaveEntries(emp);
     };
 
     const openManageLeaves = (emp) => {
@@ -721,7 +748,17 @@ const LeavePolicy = () => {
                                                 );
                                             })}
                                             <td className="px-6 py-4 whitespace-nowrap text-center text-indigo-600 font-medium"><span title="Opening | Consumed | Balance">{emp.leaves?.NL?.limit || 0} | {emp.leaves?.NL?.taken || 0} | {(emp.leaves?.NL?.limit || 0) - (emp.leaves?.NL?.taken || 0)}</span></td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-center font-bold text-indigo-700 bg-indigo-50/30">{emp.total}</td>
+                                            <td className="px-6 py-4 whitespace-nowrap text-center font-bold text-indigo-700 bg-indigo-50/30">
+                                                <div className="flex items-center justify-center gap-2">
+                                                    <span>{emp.total}</span>
+                                                    <button
+                                                        onClick={() => openLeaveDetails(emp)}
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-700 font-bold rounded-lg text-xs transition-colors"
+                                                    >
+                                                        <FileText size={13} /> Details
+                                                    </button>
+                                                </div>
+                                            </td>
                                             {(isAdmin || isHR) && (
                                                 <td className="px-6 py-4 whitespace-nowrap text-center">
                                                     <button
@@ -909,6 +946,68 @@ const LeavePolicy = () => {
                     )}
                 </div>
             </div>
+
+            {/* Date-wise Leave Details Modal */}
+            {detailEmp && (() => {
+                const rows = toDayRows(empLeaveEntries);
+                // "Taken" also holds days used before the system (opening data), which have no dates
+                const undated = Object.entries(detailEmp.leaves || {})
+                    .map(([code, v]) => [code, v.taken - rows.filter((r) => r.code === code && r.status === 'Approved').length])
+                    .filter(([, days]) => days > 0);
+                return (
+                    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-gray-500/30">
+                        <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl flex flex-col max-h-[85vh]">
+                            <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+                                <div>
+                                    <h2 className="text-xl font-bold text-gray-800">Leave Details – {leaveYearLabel(leaveYear)}</h2>
+                                    <p className="text-sm text-gray-500 mt-0.5">{detailEmp.name} · {detailEmp.id} · Total taken: {detailEmp.total}</p>
+                                </div>
+                                <button onClick={() => setDetailEmp(null)} className="text-gray-400 hover:text-gray-600">
+                                    <X size={24} />
+                                </button>
+                            </div>
+                            <div className="p-6 overflow-auto flex-1">
+                                {entriesLoading ? (
+                                    <p className="text-center text-gray-500 py-8">Loading...</p>
+                                ) : rows.length === 0 && undated.length === 0 ? (
+                                    <p className="text-center text-gray-500 py-8">No leave record in this year.</p>
+                                ) : (
+                                    <table className="min-w-full divide-y divide-gray-200 text-sm">
+                                        <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-500">
+                                            <tr>
+                                                {['#', 'Leave', 'Date', 'Day', 'Status', 'Reason'].map((h) => (
+                                                    <th key={h} className="px-4 py-3 text-left font-medium">{h}</th>
+                                                ))}
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-100 text-gray-700">
+                                            {undated.map(([code, days]) => (
+                                                <tr key={code} className="bg-amber-50/50">
+                                                    <td className="px-4 py-3">–</td>
+                                                    <td className="px-4 py-3 font-bold">{code}</td>
+                                                    <td className="px-4 py-3" colSpan={4}>{days} day(s) used before the system (opening data, dates not available)</td>
+                                                </tr>
+                                            ))}
+                                            {rows.map((r, i) => (
+                                                <tr key={r.key}>
+                                                    <td className="px-4 py-3">{i + 1}</td>
+                                                    <td className="px-4 py-3 font-bold">{r.code}</td>
+                                                    <td className="px-4 py-3 whitespace-nowrap">{r.date}</td>
+                                                    <td className="px-4 py-3">{r.day}</td>
+                                                    <td className="px-4 py-3 whitespace-nowrap">
+                                                        <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${LEAVE_STATUS_STYLES[r.status] || ''}`}>{r.status}</span>
+                                                    </td>
+                                                    <td className="px-4 py-3">{r.remark || '–'}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                );
+            })()}
 
             {/* Manage Employee Leave Entries Modal */}
             {managingEmp && (

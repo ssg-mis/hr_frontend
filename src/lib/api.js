@@ -83,6 +83,8 @@ async function request(path, { method = "GET", body, headers, signal } = {}) {
     const err = new Error(message);
     err.status = res.status;
     err.body = payload;
+    // Leave on a weekly off: show a popup the user has to close, not only a toast
+    if (payload?.code === "WEEKLY_OFF") window.alert(message);
     throw err;
   }
 
