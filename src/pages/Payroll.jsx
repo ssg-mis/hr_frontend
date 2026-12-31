@@ -60,8 +60,6 @@ const Payroll = () => {
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
-  const [totalRecords, setTotalRecords] = useState(0);
-  const [totalServerPages, setTotalServerPages] = useState(1);
 
   // Debounced search term for server API calls
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -254,7 +252,8 @@ const Payroll = () => {
         api.get("/calendar").catch(() => ({ data: [] })),
       ]);
 
-      const activeEmps = getArrayData(empRes).filter(e => e.status === "Active" && !e.leftDate);
+      // "Pending" = resignation requested: still employed, so still paid
+      const activeEmps = getArrayData(empRes).filter(e => (e.status === "Active" || e.status === "Pending") && !e.leftDate);
       setEmployees(activeEmps);
       setSalariesList(getArrayData(salRes));
       setPfDetailsList(getArrayData(pfRes));
@@ -356,33 +355,19 @@ const Payroll = () => {
     loadMonthLogsData();
   }, [activeMode, selectedMonth, startDate, endDate]);
 
-  // Fetch paginated saved payroll runs when period, page, search, or filter changes
+  // Fetch ALL saved payroll rows of the period. Search, filters and pagination are applied in the browser,
+  // so the table, Save and every export work on the same full list.
   const loadPayrollPageData = async () => {
     setLoading(true);
     try {
       const periodStr = activeMode === "Monthly" ? selectedMonth : `${startDate}:${endDate}`;
-
-      const params = new URLSearchParams({
-        period: periodStr,
-        type: activeMode,
-        page: currentPage.toString(),
-        limit: pageSize.toString(),
-      });
-      if (debouncedSearch) params.append("search", debouncedSearch);
-      if (departmentFilter && departmentFilter !== "All") params.append("department", departmentFilter);
-      if (companyFilter && companyFilter !== "All") params.append("branchId", companyFilter);
-      if (payModeFilter && payModeFilter !== "All") params.append("payMode", payModeFilter);
-
+      const params = new URLSearchParams({ period: periodStr, type: activeMode, limit: "10000" });
       const savedRes = await api.get(`/salaries/payroll?${params.toString()}`);
       const savedList = Array.isArray(savedRes?.data) ? savedRes.data : (Array.isArray(savedRes) ? savedRes : []);
-      const totalCount = Number(savedRes?.total ?? (savedRes?.data?.total ?? savedList.length));
-      const totalPagesCount = Number(savedRes?.totalPages ?? Math.max(1, Math.ceil(totalCount / pageSize)));
-
       setSavedPayrollRuns(savedList);
-      setTotalRecords(totalCount);
-      setTotalServerPages(totalPagesCount);
     } catch (err) {
       console.error("Error loading payroll page data:", err);
+      toast.error("Failed to load saved payroll. Refresh before saving.");
     } finally {
       setLoading(false);
     }
@@ -390,7 +375,7 @@ const Payroll = () => {
 
   useEffect(() => {
     loadPayrollPageData();
-  }, [activeMode, selectedMonth, startDate, endDate, currentPage, pageSize, debouncedSearch, departmentFilter, companyFilter, payModeFilter]);
+  }, [activeMode, selectedMonth, startDate, endDate]);
 
   // Helper to compute approved live compensation & OT hours for an employee in current period
   const getApprovedCompensationDetails = (empId, monthlyGross) => {
@@ -827,14 +812,7 @@ const Payroll = () => {
   useEffect(() => {
     if (employees.length === 0) return;
 
-    // If we have saved payroll records in the DB for this period, load them directly.
-    if (savedPayrollRuns.length > 0) {
-      const rows = savedPayrollRuns.map(mapSavedPayrollRunToRow);
-      setPayrollRows(rows);
-      return;
-    }
-
-    // Otherwise, dynamically generate/calculate the payroll rows
+    // Calculate a row for every employee; saved rows take precedence below
     const generated = employees.map(emp => {
       // Find salary details
       const empCode = emp.biometricEmployeeCode || '';
@@ -1177,7 +1155,29 @@ const Payroll = () => {
       };
     });
 
-    setPayrollRows(generated);
+    if (savedPayrollRuns.length === 0) {
+      setPayrollRows(generated);
+      return;
+    }
+
+    // Saved month: keep the saved rows and add anyone who is missing from them (joined or reactivated after
+    // the save). Only for the current and previous month; older payrolls stay exactly as saved.
+    const savedIds = new Set(savedPayrollRuns.map((r) => Number(r.employeeId)));
+    const periodEnd = activeMode === "Monthly" ? `${selectedMonth}-31` : endDate;
+    const now = new Date();
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const openFrom = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, "0")}`;
+    const joinedByPeriodEnd = new Set(
+      employees.filter((e) => !e.joiningDate || String(e.joiningDate).slice(0, 10) <= periodEnd).map((e) => Number(e.id))
+    );
+    const missing = periodEnd.slice(0, 7) >= openFrom
+      ? generated.filter((r) => !savedIds.has(Number(r.employeeId)) && joinedByPeriodEnd.has(Number(r.employeeId)))
+      : [];
+    setPayrollRows(
+      [...savedPayrollRuns.map(mapSavedPayrollRunToRow), ...missing].sort((x, y) =>
+        String(x.employeeCode || "").localeCompare(String(y.employeeCode || ""))
+      )
+    );
   }, [employees, salariesList, monthRateOverrides, pfDetailsList, esicDetailsList, emisList, compensationList, canteenData, leavesList, attendanceData, savedPayrollRuns, activeMode, selectedMonth, startDate, endDate, currentPeriodDays]);
 
   // Recalculates calculated columns on input overrides
@@ -1410,34 +1410,8 @@ const Payroll = () => {
     return { name, address };
   };
 
-  // Helper to fetch full unpaginated period dataset for exports if currently on paginated view
-  const getExportRows = async () => {
-    if (isSavedRun) {
-      const toastId = toast.loading("Fetching complete dataset for export...");
-      try {
-        const periodStr = activeMode === "Monthly" ? selectedMonth : `${startDate}:${endDate}`;
-        const params = new URLSearchParams({
-          period: periodStr,
-          type: activeMode,
-          limit: "10000",
-        });
-        if (debouncedSearch) params.append("search", debouncedSearch);
-        if (departmentFilter && departmentFilter !== "All") params.append("department", departmentFilter);
-        if (companyFilter && companyFilter !== "All") params.append("branchId", companyFilter);
-        if (payModeFilter && payModeFilter !== "All") params.append("payMode", payModeFilter);
-
-        const res = await api.get(`/salaries/payroll?${params.toString()}`);
-        const exportList = res.data?.data || (Array.isArray(res.data) ? res.data : []);
-        toast.dismiss(toastId);
-        return exportList.map(mapSavedPayrollRunToRow);
-      } catch (err) {
-        toast.dismiss(toastId);
-        console.error("Export fetch error:", err);
-        toast.error("Failed to fetch full dataset for export, using current page.");
-      }
-    }
-    return filteredRows;
-  };
+  // Exports contain exactly what the table shows (all pages, current search/filters)
+  const getExportRows = async () => filteredRows;
 
   // Helper to format dynamic month/period label
   const getDynamicPeriodLabel = () => {
@@ -1506,6 +1480,8 @@ const Payroll = () => {
       const wb = new ExcelJS.Workbook();
       await wb.xlsx.load(templateBuf);
       const ws = wb.getWorksheet("POWER") || wb.worksheets[0];
+      // The template's other sheet holds old sample rows; all companies are written to this one
+      wb.worksheets.filter((s) => s.id !== ws.id).forEach((s) => wb.removeWorksheet(s.id));
 
       // Unmerge existing template merges to rebuild the complete 36-column layout
       const existingMerges = [...(ws.model.merges || [])];
@@ -2337,10 +2313,9 @@ const Payroll = () => {
   };
 
   // Filter rows based on search term, department, company, and payMode
+  const unsavedCount = isSavedRun ? payrollRows.filter((r) => !r.isSaved).length : 0;
+
   const filteredRows = useMemo(() => {
-    if (isSavedRun) {
-      return payrollRows; // Already filtered & paginated by server
-    }
     const selectedCompanyObj = companies.find(c => String(c.id) === String(companyFilter) || c.name === companyFilter);
 
     return payrollRows.filter(row => {
@@ -2370,21 +2345,15 @@ const Payroll = () => {
 
       return matchesSearch && matchesDept && matchesCompany && matchesPayMode;
     });
-  }, [isSavedRun, payrollRows, searchTerm, departmentFilter, companyFilter, payModeFilter, companies]);
+  }, [payrollRows, searchTerm, departmentFilter, companyFilter, payModeFilter, companies]);
 
-  const displayTotalRecords = isSavedRun ? totalRecords : filteredRows.length;
-  const totalPages = isSavedRun
-    ? totalServerPages
-    : Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const displayTotalRecords = filteredRows.length;
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
 
   const startIndex = (currentPage - 1) * pageSize;
-  const endIndex = isSavedRun
-    ? Math.min(startIndex + payrollRows.length, displayTotalRecords)
-    : Math.min(startIndex + pageSize, filteredRows.length);
+  const endIndex = Math.min(startIndex + pageSize, filteredRows.length);
 
-  const paginatedRows = isSavedRun
-    ? payrollRows
-    : filteredRows.slice(startIndex, endIndex);
+  const paginatedRows = filteredRows.slice(startIndex, endIndex);
 
   const uniqueDepartments = Array.from(new Set(employees.map(e => e.departmentName).filter(Boolean)));
 
@@ -2500,8 +2469,8 @@ const Payroll = () => {
             */}
             <button
               onClick={handleSavePayroll}
-              disabled={saving || ratesLoading || payrollRows.length === 0}
-              className={`px-5 py-2 text-white rounded-xl font-medium transition-all flex items-center gap-1.5 shadow-sm text-sm ${saving || ratesLoading || payrollRows.length === 0
+              disabled={saving || loading || ratesLoading || payrollRows.length === 0}
+              className={`px-5 py-2 text-white rounded-xl font-medium transition-all flex items-center gap-1.5 shadow-sm text-sm ${saving || loading || ratesLoading || payrollRows.length === 0
                 ? "bg-blue-300 cursor-not-allowed"
                 : "bg-blue-600 hover:bg-blue-700"
                 }`}
@@ -2515,7 +2484,9 @@ const Payroll = () => {
           <div className="flex items-center gap-1.5 text-xs font-medium text-blue-700 bg-blue-50/90 px-3 py-1 rounded-lg border border-blue-100 shadow-sm">
             <Info className="w-3.5 h-3.5 shrink-0 text-blue-600" />
             <span>
-              {isSavedRun
+              {unsavedCount > 0
+                ? `${unsavedCount} employee(s) are not in the saved payroll yet. Click 'Save Payroll Run'.`
+                : isSavedRun
                 ? "Showing SAVED payroll run from database."
                 : "Showing DRAFT calculation. Click 'Save Payroll Run' to save."}
             </span>
@@ -3262,7 +3233,7 @@ const Payroll = () => {
       </div>
 
       {/* Pagination Footer */}
-      {(isSavedRun ? displayTotalRecords > 0 : filteredRows.length > 0) && (
+      {filteredRows.length > 0 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-gray-200 shadow-sm text-sm">
           <div className="flex items-center gap-3 text-gray-600">
             <span>
